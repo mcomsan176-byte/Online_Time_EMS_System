@@ -24,10 +24,10 @@
  * แนะนำ: รันฟังก์ชัน setupScriptProperties() เพื่อเก็บค่าอย่างปลอดภัยใน PropertiesService
  */
 const DEFAULT_CONFIG = {
-  SPREADSHEET_ID: 'YOUR_SPREADSHEET_ID_HERE',
-  DRIVE_FOLDER_ID: 'YOUR_DRIVE_FOLDER_ID_HERE',
-  TELEGRAM_BOT_TOKEN: 'YOUR_TELEGRAM_BOT_TOKEN_HERE',
-  TELEGRAM_CHAT_ID: 'YOUR_TELEGRAM_CHAT_ID_HERE'
+  SPREADSHEET_ID: '158RgOAxStV4kxHs72s2vlhypDKn8beaVarPI1ZSTUj8',
+  DRIVE_FOLDER_ID: '1i-6AJ7D7jxLiwBMK94ZUvdyKlhizbQ5o',
+  TELEGRAM_BOT_TOKEN: '7772349578:AAHf1O9LYcm-AzT-tNWEj3BbajWfT3OhkPw',
+  TELEGRAM_CHAT_ID: '-4715729247'
 };
 
 // ชื่อแผ่นงานทั้ง 5 แผ่น
@@ -187,63 +187,37 @@ function ensureSheetWithHeaders(ss, sheetName, headers) {
 // ============================================================================
 
 /**
- * จุดเข้าหลักของ Web App รองรับ Routing หลายหน้าผ่านพารามิเตอร์ ?page=...
- * รองรับ: form (ค่าเริ่มต้น), dashboard, admin, report
+ * จุดเข้าหลักของ Web App (Single Page Application ในไฟล์ index.html)
+ * รองรับ Deep-link ผ่านพารามิเตอร์ ?page=form (ค่าเริ่มต้น), ?page=dashboard, ?page=admin, ?page=report
  * @param {Object} e Event Object จาก Google Apps Script
  */
 function doGet(e) {
   try {
-    const pageParam = (e && e.parameter && e.parameter.page)
+    const rawPage = (e && e.parameter && e.parameter.page)
       ? String(e.parameter.page).toLowerCase().trim()
       : 'form';
 
-    const pageMap = {
-      form: { file: 'form', title: 'ระบบลงเวลาปฏิบัติงานออนไลน์ | หน่วยกู้ชีพ อบต.พลับพลาไชย' },
-      dashboard: { file: 'dashboard', title: 'Dashboard ผู้บริหาร | หน่วยกู้ชีพ อบต.พลับพลาไชย' },
-      admin: { file: 'admin', title: 'แผงจัดการระบบ | หน่วยกู้ชีพ อบต.พลับพลาไชย' },
-      report: { file: 'report', title: 'รายงานสรุปรายเดือน | หน่วยกู้ชีพ อบต.พลับพลาไชย' }
+    const titleMap = {
+      form: 'ระบบลงเวลาปฏิบัติงานออนไลน์ | หน่วยกู้ชีพ อบต.พลับพลาไชย',
+      dashboard: 'Dashboard ผู้บริหาร | หน่วยกู้ชีพ อบต.พลับพลาไชย',
+      admin: 'แผงจัดการระบบ | หน่วยกู้ชีพ อบต.พลับพลาไชย',
+      report: 'รายงานสรุปรายเดือน | หน่วยกู้ชีพ อบต.พลับพลาไชย'
     };
 
-    const route = pageMap[pageParam] || pageMap.form;
+    const validPage = titleMap[rawPage] ? rawPage : 'form';
     const scriptUrl = ScriptApp.getService().getUrl();
 
-    try {
-      const template = HtmlService.createTemplateFromFile(route.file);
-      template.scriptUrl = scriptUrl;
-      template.currentPage = pageParam;
+    const template = HtmlService.createTemplateFromFile('index');
+    template.scriptUrl = scriptUrl;
+    template.currentPage = validPage;
 
-      return template.evaluate()
-        .setTitle(route.title)
-        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-        .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
-    } catch (fileErr) {
-      // กรณีเปิดหน้าที่ยังอยู่ในเฟสถัดไป (เช่น dashboard, admin, report) แสดงหน้าแจ้งสถานะอย่างสุภาพ
-      const fallbackHtml = `
-        <!DOCTYPE html>
-        <html lang="th">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-          <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">
-          <style>body{font-family:'Prompt',sans-serif;background:#f4f6f9;}</style>
-        </head>
-        <body class="d-flex align-items-center justify-content-center vh-100 p-3">
-          <div class="card shadow-sm p-4 text-center" style="max-width:460px;border-radius:16px;">
-            <h4 class="text-primary fw-bold mb-2">🚧 หน้านี้กำลังอยู่ระหว่างพัฒนา</h4>
-            <p class="text-muted mb-3">ไม่พบไฟล์ <code>${escapeHtml(route.file)}.html</code> ในโปรเจกต์ (จะติดตั้งในเฟสถัดไป)</p>
-            <a href="${scriptUrl}?page=form" target="_top" class="btn btn-primary">กลับไปหน้าลงเวลาปฏิบัติงาน</a>
-          </div>
-        </body>
-        </html>
-      `;
-      return HtmlService.createHtmlOutput(fallbackHtml)
-        .setTitle('กำลังพัฒนา | หน่วยกู้ชีพ อบต.พลับพลาไชย')
-        .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-    }
+    return template.evaluate()
+      .setTitle(titleMap[validPage])
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
   } catch (error) {
     return HtmlService.createHtmlOutput(
-      '<h3>เกิดข้อผิดพลาดในการโหลดหน้าเว็บ</h3><p>' + escapeHtml(error.message) + '</p>'
+      '<h3>เกิดข้อผิดพลาดในการโหลดหน้าเว็บ (กรุณาตรวจสอบว่าสร้างไฟล์ index.html แล้ว)</h3><p>' + escapeHtml(error.message) + '</p>'
     );
   }
 }
