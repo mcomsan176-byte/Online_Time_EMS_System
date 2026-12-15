@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard ผู้บริหาร | หน่วยกู้ชีพ อบต.พลับพลาไชย</title>
+
+  <!-- Bootstrap 5.3, Icons, Prompt Font, SweetAlert2, Leaflet.js, Chart.js -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <style>
+    :root {
+      --ems-primary: #0d47a1;
+      --ems-bg: #f1f5f9;
+    }
+    * { font-family: 'Prompt', sans-serif !important; }
+    body {
+      background: var(--ems-bg);
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* PIN Lock Screen */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, #0d47a1 0%, #1e3a8a 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Top Bar */
+    .navbar-ems {
+      background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 4px 14px rgba(13, 71, 161, 0.2);
+    }
+    .nav-pill-link {
+      color: rgba(255, 255, 255, 0.88);
+      text-decoration: none;
+      font-size: 0.84rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transition: all 0.2s;
+    }
+    .nav-pill-link:hover, .nav-pill-link.active {
+      background: #fff;
+      color: var(--ems-primary);
+      font-weight: 600;
+    }
+
+    /* KPI Cards */
+    .kpi-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      border: none;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      height: 100%;
+      border-top: 4px solid transparent;
+    }
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .kpi-label {
+      font-size: 0.83rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .panel-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+    }
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #attendanceMap {
+      width: 100%;
+      height: 360px;
+      border-radius: 12px;
+      z-index: 1;
+    }
+
+    .table-responsive {
+      border-radius: 10px;
+    }
+    .table th {
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #f8fafc;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .table td {
+      font-size: 0.84rem;
+      vertical-align: middle;
+    }
+    .flag-badge {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .loading-bar {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div class="loading-bar" id="loadingOverlay">
+    <div class="spinner-border text-light mb-2" style="width:3rem;height:3rem;"></div>
+    <div id="loadingMessage">กำลังโหลดข้อมูล Dashboard...</div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 1. หน้ายืนยันตัวตนผู้บริหาร (PIN Login)                                 -->
+  <!-- ====================================================================== -->
+  <div id="loginScreen" class="login-wrapper">
+    <div class="login-card text-center">
+      <div class="mb-3">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary" style="width:68px;height:68px;font-size:2rem;">
+          <i class="bi bi-shield-lock-fill"></i>
+        </div>
+      </div>
+      <h4 class="fw-bold text-primary mb-1">Dashboard ผู้บริหาร</h4>
+      <p class="text-muted small mb-4">หน่วยกู้ชีพ อบต.พลับพลาไชย<br>กรุณากรอกรหัส PIN เพื่อเข้าดูข้อมูล</p>
+
+      <form id="pinLoginForm">
+        <div class="mb-3">
+          <input type="password" inputmode="numeric" class="form-control form-control-lg text-center fw-bold" id="pinInput" placeholder="กรอกรหัส PIN" autocomplete="off" required style="letter-spacing:4px;">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold mb-3" id="btnPinLogin">
+          <i class="bi bi-box-arrow-in-right me-1"></i>เข้าสู่ระบบ Dashboard
+        </button>
+      </form>
+
+      <a href="<?= scriptUrl ?>?page=form" target="_top" class="btn btn-link btn-sm text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i>กลับหน้าลงเวลาปฏิบัติงาน
+      </a>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 2. เนื้อหาหลัก Dashboard ผู้บริหาร                                       -->
+  <!-- ====================================================================== -->
+  <div id="dashboardApp" style="display:none;">
+    <!-- Navbar -->
+    <header class="navbar-ems mb-3">
+      <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <div class="fw-bold fs-5"><i class="bi bi-speedometer2 me-2"></i>Executive Dashboard</div>
+          <div class="small opacity-75" id="agencyHeader">หน่วยกู้ชีพ อบต.พลับพลาไชย</div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a href="<?= scriptUrl ?>?page=form" target="_top" class="nav-pill-link"><i class="bi bi-clock me-1"></i>ลงเวลา</a>
+          <a href="<?= scriptUrl ?>?page=dashboard" target="_top" class="nav-pill-link active"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+          <a href="<?= scriptUrl ?>?page=admin" target="_top" class="nav-pill-link"><i class="bi bi-gear me-1"></i>ผู้ดูแลระบบ</a>
+          <a href="<?= scriptUrl ?>?page=report" target="_top" class="nav-pill-link"><i class="bi bi-file-earmark-bar-graph me-1"></i>รายงาน</a>
+          <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="logoutAdmin()">
+            <i class="bi bi-box-arrow-right me-1"></i>ออก
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container-fluid px-3 px-md-4 pb-5">
+      <!-- แถบควบคุมวันที่และรีเฟรช -->
+      <div class="panel-card py-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <div class="small text-muted">กำลังแสดงข้อมูลประจำวัน</div>
+            <div class="fw-bold text-primary fs-6" id="selectedDateThai">-</div>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="datePicker" class="form-label small mb-1 text-muted">เลือกวันที่</label>
+            <input type="date" class="form-control form-control-sm" id="datePicker" onchange="loadDashboardData()">
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="chartRangeSelect" class="form-label small mb-1 text-muted">ช่วงเวลากราฟสถิติ</label>
+            <select class="form-select form-select-sm" id="chartRangeSelect" onchange="loadDashboardData()">
+              <option value="7">ย้อนหลัง 7 วัน</option>
+              <option value="30">ย้อนหลัง 30 วัน</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-2">
+            <button type="button" class="btn btn-primary btn-sm w-100" onclick="loadDashboardData()">
+              <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="errorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+      <!-- การ์ด KPI 5 ใบหลัก -->
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg">
+          <div class="kpi-card" style="border-top-color:#0d6efd;">
+            <div class="kpi-label"><i class="bi bi-people-fill text-primary me-1"></i>มาปฏิบัติงาน</div>
+            <div class="kpi-value text-primary mt-1" id="kpiCheckIn">-</div>
+            <div class="small text-muted mt-1">จากทั้งหมด <span id="kpiTotalStaff">-</span> คน</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg">
+          <div class="kpi-card" style="border-top-color:#198754;">
+            <div class="kpi-label"><i class="bi bi-door-open-fill text-success me-1"></i>ลงเวลาออกแล้ว</div>
+            <div class="kpi-value text-success mt-1" id="kpiCheckOut">-</div>
+            <div class="small text-muted mt-1">ออกเหตุ: <span id="kpiOffSite">0</span> คน</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg">
+          <div class="kpi-card" style="border-top-color:#f59e0b;">
+            <div class="kpi-label"><i class="bi bi-hourglass-split text-warning me-1"></i>ยังไม่ลงเวลาออก</div>
+            <div class="kpi-value text-warning mt-1" id="kpiNotOut">-</div>
+            <div class="small text-muted mt-1">กำลังปฏิบัติหน้าที่/ค้างออก</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg">
+          <div class="kpi-card" style="border-top-color:#0dcaf0;">
+            <div class="kpi-label"><i class="bi bi-calendar2-minus-fill text-info me-1"></i>ลา / แลกเวร</div>
+            <div class="kpi-value text-info mt-1" id="kpiLeave">-</div>
+            <div class="small text-muted mt-1">ตามคำขอในระบบ</div>
+          </div>
+        </div>
+        <div class="col-12 col-lg">
+          <div class="kpi-card" style="border-top-color:#dc3545;">
+            <div class="kpi-label"><i class="bi bi-person-x-fill text-danger me-1"></i>ขาดงาน / ไม่พบข้อมูล</div>
+            <div class="kpi-value text-danger mt-1" id="kpiAbsent">-</div>
+            <div class="small text-muted mt-1">ธงตรวจสอบ: <span id="kpiFlags" class="fw-semibold text-danger">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- รายชื่อสถานะ 3 กล่อง (ยังไม่ลงเวลาออก / ลา-แลกเวร / ขาดงาน) -->
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4">
+          <div class="panel-card h-100 mb-0">
+            <div class="panel-title"><span>⏳ ยังไม่ลงเวลาออก</span></div>
+            <ul id="notOutList" class="list-group list-group-flush small"></ul>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="panel-card h-100 mb-0">
+            <div class="panel-title"><span>📝 ลา / ขอแลกเวร</span></div>
+            <ul id="leaveListUl" class="list-group list-group-flush small"></ul>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="panel-card h-100 mb-0">
+            <div class="panel-title"><span>❌ ขาดงาน / ไม่พบข้อมูล</span></div>
+            <ul id="absentListUl" class="list-group list-group-flush small"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- แผนที่ Interactive (Leaflet.js + OpenStreetMap) -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span><i class="bi bi-map-fill text-primary me-1"></i>แผนที่จุดลงเวลาปฏิบัติงานและรัศมีที่อนุญาต</span>
+          <div class="d-flex gap-2 small fw-normal">
+            <span>🟢 เข้างาน</span>
+            <span>🔴 ออกงาน</span>
+            <span>🟠 นอกสถานที่</span>
+            <span>🔵 รัศมีที่อนุญาต</span>
+          </div>
+        </div>
+        <div id="attendanceMap"></div>
+      </div>
+
+      <!-- กราฟวิเคราะห์สถิติ (Chart.js) -->
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-7">
+          <div class="panel-card h-100 mb-0">
+            <div class="panel-title">
+              <span><i class="bi bi-bar-chart-fill text-primary me-1"></i>ชั่วโมงการทำงานรายบุคคล</span>
+              <span class="badge bg-light text-dark fw-normal" id="hoursChartRangeLabel">-</span>
+            </div>
+            <div style="position:relative;height:290px;">
+              <canvas id="staffHoursChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-5">
+          <div class="panel-card h-100 mb-0">
+            <div class="panel-title">
+              <span><i class="bi bi-graph-up text-success me-1"></i>แนวโน้มการปฏิบัติงานรายวัน</span>
+            </div>
+            <div style="position:relative;height:290px;">
+              <canvas id="dailyTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ตารางรายละเอียดการลงเวลาแบบเรียลไทม์ -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span><i class="bi bi-table text-primary me-1"></i>ตารางประวัติการลงเวลาประจำวัน</span>
+          <div class="d-flex gap-2 align-items-center">
+            <input type="text" class="form-control form-control-sm" id="tableSearchInput" placeholder="ค้นหาชื่อ / ประเภท / หมายเหตุ..." oninput="renderRecordsTable()" style="width:220px;">
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>เวลา</th>
+                <th>ชื่อ-นามสกุล</th>
+                <th>ประเภท / กะ</th>
+                <th>สถานะ</th>
+                <th>ระยะห่าง</th>
+                <th>ระยะเวลาทำงาน</th>
+                <th>หมายเหตุ / เช็กรถ</th>
+                <th>ธงตรวจสอบ</th>
+                <th class="text-center">หลักฐาน</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody">
+              <tr><td colspan="9" class="text-center text-muted py-4">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal แสดงรูปภาพหลักฐาน -->
+  <div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold" id="photoModalTitle">ภาพถ่ายหลักฐาน</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-center bg-dark">
+          <img id="photoModalImg" src="" alt="ภาพถ่ายหลักฐาน" class="img-fluid rounded" style="max-height:70vh;">
+        </div>
+        <div class="modal-footer justify-content-between">
+          <small class="text-muted" id="photoModalCaption"></small>
+          <a id="photoModalLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-primary">
+            <i class="bi bi-box-arrow-up-right me-1"></i>เปิดภาพต้นฉบับบน Google Drive
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_STORAGE_KEY = 'ems_admin_pin_session';
+    let currentPin = '';
+    let latestRecords = [];
+    let mapInstance = null;
+    let mapLayerGroup = null;
+    let staffHoursChartInstance = null;
+    let dailyTrendChartInstance = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      // ตั้งค่าวันที่เริ่มต้นเป็นวันนี้
+      const now = new Date();
+      const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      document.getElementById('datePicker').value = todayYmd;
+
+      // ตรวจสอบ Session PIN หากเคยล็อกอินแล้วในแท็บนี้
+      const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY);
+      if (savedPin) {
+        authenticatePin(savedPin, true);
+      }
+
+      document.getElementById('pinLoginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const pin = document.getElementById('pinInput').value.trim();
+        if (!pin) return;
+        authenticatePin(pin, false);
+      });
+    });
+
+    function runServer(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(new Error(err && err.message ? err.message : String(err))))
+          [fnName](...args);
+      });
+    }
+
+    function showLoading(msg) {
+      document.getElementById('loadingMessage').textContent = msg || 'กำลังโหลดข้อมูล...';
+      document.getElementById('loadingOverlay').style.display = 'flex';
+    }
+    function hideLoading() {
+      document.getElementById('loadingOverlay').style.display = 'none';
+    }
+
+    async function authenticatePin(pin, silent) {
+      if (!silent) showLoading('กำลังตรวจสอบรหัส PIN...');
+      try {
+        const res = await runServer('verifyAdminPin', pin);
+        if (res && res.valid) {
+          currentPin = pin;
+          sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+          document.getElementById('loginScreen').style.display = 'none';
+          document.getElementById('dashboardApp').style.display = 'block';
+          if (res.agencyName) {
+            document.getElementById('agencyHeader').textContent = res.agencyName;
+          }
+          initLeafletMap();
+          await loadDashboardData();
+        } else {
+          sessionStorage.removeItem(PIN_STORAGE_KEY);
+          if (!silent) {
+            Swal.fire('รหัส PIN ไม่ถูกต้อง', 'กรุณาตรวจสอบรหัส PIN ผู้บริหารแล้วลองใหม่', 'error');
+          }
+        }
+      } catch (err) {
+        if (!silent) Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      currentPin = '';
+      document.getElementById('pinInput').value = '';
+      document.getElementById('dashboardApp').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    async function loadDashboardData() {
+      const dateStr = document.getElementById('datePicker').value;
+      const rangeDays = parseInt(document.getElementById('chartRangeSelect').value, 10) || 7;
+      const errorBox = document.getElementById('errorAlert');
+      errorBox.classList.add('d-none');
+
+      showLoading('กำลังประมวลผลข้อมูล Dashboard...');
+      try {
+        const data = await runServer('getDashboardSummary', currentPin, dateStr, rangeDays);
+        renderDashboard(data);
+      } catch (err) {
+        errorBox.textContent = 'ไม่สามารถโหลดข้อมูลได้: ' + err.message;
+        errorBox.classList.remove('d-none');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function renderDashboard(data) {
+      document.getElementById('selectedDateThai').textContent = data.thaiDateDisplay || data.dateStr;
+      if (data.agencyName) {
+        document.getElementById('agencyHeader').textContent = data.agencyName;
+      }
+
+      // KPI Cards
+      document.getElementById('kpiTotalStaff').textContent = data.kpi.totalStaff;
+      document.getElementById('kpiCheckIn').textContent = data.kpi.checkInCount;
+      document.getElementById('kpiCheckOut').textContent = data.kpi.checkOutCount;
+      document.getElementById('kpiOffSite').textContent = data.kpi.offSiteCount;
+      document.getElementById('kpiNotOut').textContent = data.kpi.notCheckoutCount;
+      document.getElementById('kpiLeave').textContent = data.kpi.leaveCount;
+      document.getElementById('kpiAbsent').textContent = data.kpi.absentCount;
+      document.getElementById('kpiFlags').textContent = data.kpi.flaggedCount;
+
+      // 1) ยังไม่ลงเวลาออก
+      const notOutUl = document.getElementById('notOutList');
+      if (!data.notCheckout || data.notCheckout.length === 0) {
+        notOutUl.innerHTML = '<li class="list-group-item text-success border-0 px-0"><i class="bi bi-check-circle me-1"></i>ลงเวลาออกครบถ้วนแล้ว</li>';
+      } else {
+        notOutUl.innerHTML = data.notCheckout.map((u) => `
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <span class="fw-medium">${esc(u.name)}</span>
+            <span class="badge bg-warning text-dark">เข้า ${esc(u.checkInTime)} (${esc(u.shift)})</span>
+          </li>
+        `).join('');
+      }
+
+      // 2) ลา / แลกเวร
+      const leaveUl = document.getElementById('leaveListUl');
+      if (!data.leaveList || data.leaveList.length === 0) {
+        leaveUl.innerHTML = '<li class="list-group-item text-muted border-0 px-0">ไม่มีรายการแจ้งลา/แลกเวร</li>';
+      } else {
+        leaveUl.innerHTML = data.leaveList.map((lv) => `
+          <li class="list-group-item px-0">
+            <div class="d-flex justify-content-between">
+              <span class="fw-medium">${esc(lv.name)}</span>
+              <span class="badge bg-info text-dark">${esc(lv.leaveType)}</span>
+            </div>
+            ${lv.substituteName ? `<div class="text-success" style="font-size:0.78rem;">แทนโดย: ${esc(lv.substituteName)}</div>` : ''}
+            <div class="text-muted" style="font-size:0.76rem;">สถานะ: ${esc(lv.status || 'รออนุมัติ')}</div>
+          </li>
+        `).join('');
+      }
+
+      // 3) ขาดงาน
+      const absentUl = document.getElementById('absentListUl');
+      if (!data.absentList || data.absentList.length === 0) {
+        absentUl.innerHTML = '<li class="list-group-item text-success border-0 px-0"><i class="bi bi-check-circle me-1"></i>ไม่มีเจ้าหน้าที่ขาดงาน</li>';
+      } else {
+        absentUl.innerHTML = data.absentList.map((n) => `
+          <li class="list-group-item px-0 text-danger"><i class="bi bi-dot"></i>${esc(n)}</li>
+        `).join('');
+      }
+
+      // ตาราง + แผนที่ + กราฟ
+      latestRecords = data.records || [];
+      renderRecordsTable();
+      updateLeafletMap(data.config, latestRecords);
+      renderCharts(data.charts);
+    }
+
+    function renderRecordsTable() {
+      const tbody = document.getElementById('recordsTableBody');
+      const keyword = document.getElementById('tableSearchInput').value.trim().toLowerCase();
+
+      const filtered = latestRecords.filter((r) => {
+        if (!keyword) return true;
+        return [r.name, r.checkType, r.shift, r.status, r.noteChecklist, r.auditFlag]
+          .join(' ').toLowerCase().includes(keyword);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">ไม่พบประวัติการลงเวลาในวันที่เลือก</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => {
+        let typeBadge = '<span class="badge bg-success">🟢 เข้างาน</span>';
+        if (r.checkType === 'ออกงาน') typeBadge = '<span class="badge bg-danger">🔴 ออกงาน</span>';
+        else if (r.checkType === 'ปฏิบัติงานนอกสถานที่') typeBadge = '<span class="badge bg-warning text-dark">🚑 นอกสถานที่</span>';
+
+        let statusClass = 'text-secondary';
+        if (r.status.includes('สาย')) statusClass = 'text-danger fw-semibold';
+        else if (r.status.includes('ล่วงเวลา')) statusClass = 'text-primary fw-semibold';
+        else if (r.status.includes('ตรงเวลา') || r.status.includes('ครบเวร')) statusClass = 'text-success fw-medium';
+
+        const photoBtn = r.imageUrl
+          ? `<button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="openPhotoModal('${escAttr(r.imageUrl)}','${escAttr(r.name)}','${escAttr(r.checkType + ' เวลา ' + r.timeDisplay)}')" title="ดูรูปถ่าย"><i class="bi bi-image"></i></button>`
+          : '';
+        const mapBtn = (r.latitude !== null && r.longitude !== null)
+          ? `<a href="https://maps.google.com/?q=${r.latitude},${r.longitude}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-danger me-1" title="เปิด Google Maps"><i class="bi bi-geo-alt-fill"></i></a>
+             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="focusMapPoint(${r.latitude},${r.longitude})" title="ซูมบนแผนที่"><i class="bi bi-crosshair"></i></button>`
+          : '-';
+
+        return `
+          <tr>
+            <td class="fw-semibold text-nowrap">${esc(r.timeDisplay)}</td>
+            <td class="fw-medium text-nowrap">${esc(r.name)}</td>
+            <td class="text-nowrap">${typeBadge}<div class="text-muted" style="font-size:0.75rem;">${esc(r.shift)}</div></td>
+            <td class="${statusClass} text-nowrap">${esc(r.status)}</td>
+            <td class="text-nowrap">${Number(r.distance || 0).toFixed(1)} ม.</td>
+            <td class="text-nowrap">${esc(r.workDuration)}</td>
+            <td style="max-width:220px;font-size:0.78rem;">${esc(r.noteChecklist)}</td>
+            <td>${r.auditFlag ? `<span class="flag-badge">${esc(r.auditFlag)}</span>` : '<span class="text-muted">-</span>'}</td>
+            <td class="text-center text-nowrap">${photoBtn}${mapBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ========================================================================
+    // Leaflet.js Map
+    // ========================================================================
+    function initLeafletMap() {
+      if (mapInstance) return;
+      mapInstance = L.map('attendanceMap').setView([14.510033, 99.915932], 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(mapInstance);
+      mapLayerGroup = L.layerGroup().addTo(mapInstance);
+    }
+
+    function updateLeafletMap(cfg, records) {
+      if (!mapInstance) initLeafletMap();
+      mapLayerGroup.clearLayers();
+
+      const tLat = Number(cfg.targetLatitude) || 14.510033;
+      const tLng = Number(cfg.targetLongitude) || 99.915932;
+      const radius = Number(cfg.maxDistance) || 100;
+
+      // วงกลมรัศมีพื้นที่ที่อนุญาต
+      L.circle([tLat, tLng], {
+        color: '#0d6efd',
+        fillColor: '#3b82f6',
+        fillOpacity: 0.14,
+        radius: radius
+      }).addTo(mapLayerGroup);
+
+      // หมุดศูนย์กลางหน่วยงาน
+      L.circleMarker([tLat, tLng], {
+        radius: 7,
+        color: '#0d47a1',
+        fillColor: '#1d4ed8',
+        fillOpacity: 1
+      }).bindPopup(`<strong>จุดศูนย์กลางหน่วยงาน</strong><br>รัศมีที่อนุญาต: ${radius} เมตร`).addTo(mapLayerGroup);
+
+      const bounds = [[tLat, tLng]];
+
+      records.forEach((r) => {
+        if (r.latitude === null || r.longitude === null) return;
+        let fill = '#16a34a'; // เข้างาน = เขียว
+        if (r.checkType === 'ออกงาน') fill = '#dc2626';
+        else if (r.checkType === 'ปฏิบัติงานนอกสถานที่') fill = '#ea580c';
+
+        const popupHtml = `
+          <div style="font-family:'Prompt',sans-serif;font-size:12px;">
+            <strong>${esc(r.name)}</strong><br>
+            ประเภท: ${esc(r.checkType)} (${esc(r.shift)})<br>
+            เวลา: ${esc(r.timeDisplay)} น.<br>
+            ระยะห่าง: ${Number(r.distance || 0).toFixed(1)} ม.<br>
+            ${r.auditFlag ? `<span style="color:#b91c1c;font-weight:bold;">${esc(r.auditFlag)}</span><br>` : ''}
+            ${r.imageUrl ? `<a href="${escAttr(r.imageUrl)}" target="_blank" rel="noopener">ดูรูปถ่ายหลักฐาน</a>` : ''}
+          </div>
+        `;
+
+        L.circleMarker([r.latitude, r.longitude], {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: fill,
+          fillOpacity: 0.92
+        }).bindPopup(popupHtml).addTo(mapLayerGroup);
+
+        bounds.push([r.latitude, r.longitude]);
+      });
+
+      setTimeout(() => {
+        mapInstance.invalidateSize();
+        if (bounds.length > 1) {
+          mapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 17 });
+        } else {
+          mapInstance.setView([tLat, tLng], 16);
+        }
+      }, 150);
+    }
+
+    function focusMapPoint(lat, lng) {
+      if (!mapInstance) return;
+      document.getElementById('attendanceMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        mapInstance.setView([lat, lng], 18);
+      }, 300);
+    }
+
+    // ========================================================================
+    // Chart.js Analytics
+    // ========================================================================
+    function renderCharts(charts) {
+      if (!charts) return;
+
+      // 1) กราฟแท่งชั่วโมงการทำงานรายบุคคล
+      const sh = charts.staffHours || { labels: [], hours: [], rangeLabel: '-' };
+      document.getElementById('hoursChartRangeLabel').textContent = sh.rangeLabel || '';
+
+      if (staffHoursChartInstance) staffHoursChartInstance.destroy();
+      const ctx1 = document.getElementById('staffHoursChart').getContext('2d');
+      staffHoursChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: sh.labels,
+          datasets: [{
+            label: 'ชั่วโมงทำงานรวม (ชม.)',
+            data: sh.hours,
+            backgroundColor: 'rgba(13, 110, 253, 0.78)',
+            borderColor: '#0d47a1',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                afterLabel: (ctx) => `จำนวนเวร: ${(sh.shifts && sh.shifts[ctx.dataIndex]) || 0} ครั้ง`
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'ชั่วโมง' } }
+          }
+        }
+      });
+
+      // 2) กราฟแนวโน้มรายวัน
+      const dt = charts.dailyTrend || { labels: [], presentCounts: [], leaveCounts: [], absentCounts: [] };
+      if (dailyTrendChartInstance) dailyTrendChartInstance.destroy();
+      const ctx2 = document.getElementById('dailyTrendChart').getContext('2d');
+      dailyTrendChartInstance = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels: dt.labels,
+          datasets: [
+            {
+              label: 'มาปฏิบัติงาน',
+              data: dt.presentCounts,
+              borderColor: '#16a34a',
+              backgroundColor: 'rgba(22, 163, 74, 0.14)',
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'ลา / แลกเวร',
+              data: dt.leaveCounts,
+              borderColor: '#0ea5e9',
+              backgroundColor: 'rgba(14, 165, 233, 0.1)',
+              fill: false,
+              tension: 0.3
+            },
+            {
+              label: 'ขาด / ไม่พบข้อมูล',
+              data: dt.absentCounts,
+              borderColor: '#dc2626',
+              backgroundColor: 'rgba(220, 38, 38, 0.08)',
+              fill: false,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+          }
+        }
+      });
+    }
+
+    // ========================================================================
+    // Photo Preview Modal
+    // ========================================================================
+    function toDrivePreviewUrl(url) {
+      const match = String(url || '').match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000`;
+      }
+      return url;
+    }
+
+    function openPhotoModal(url, name, caption) {
+      document.getElementById('photoModalTitle').textContent = `ภาพถ่ายหลักฐาน — ${name}`;
+      document.getElementById('photoModalCaption').textContent = caption || '';
+      document.getElementById('photoModalImg').src = toDrivePreviewUrl(url);
+      document.getElementById('photoModalLink').href = url;
+      const modal = new bootstrap.Modal(document.getElementById('photoModal'));
+      modal.show();
+    }
+
+    function esc(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function escAttr(text) {
+      return esc(text).replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>

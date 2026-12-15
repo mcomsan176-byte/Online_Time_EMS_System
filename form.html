@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ระบบลงเวลาปฏิบัติงานออนไลน์ | หน่วยกู้ชีพ อบต.พลับพลาไชย</title>
+
+  <!-- Bootstrap 5.3, Bootstrap Icons, SweetAlert2, Google Fonts (Prompt) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    :root {
+      --ems-primary: #0d47a1;
+      --ems-accent: #1976d2;
+      --ems-danger: #d32f2f;
+      --ems-success: #2e7d32;
+      --ems-bg: #eef2f7;
+    }
+
+    * {
+      font-family: 'Prompt', sans-serif !important;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(180deg, #e3edf9 0%, var(--ems-bg) 100%);
+      min-height: 100vh;
+      padding: 12px 12px 36px;
+      color: #1f2937;
+    }
+
+    .main-wrapper {
+      max-width: 580px;
+      margin: 0 auto;
+    }
+
+    /* Navigation Pills */
+    .top-nav {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .top-nav a {
+      text-decoration: none;
+      font-size: 0.82rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #374151;
+      border: 1px solid #d1d5db;
+      transition: all 0.2s ease;
+    }
+    .top-nav a.active,
+    .top-nav a:hover {
+      background: var(--ems-primary);
+      color: #fff;
+      border-color: var(--ems-primary);
+    }
+
+    /* Real-time Clock Banner */
+    .datetime-card {
+      background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(13, 71, 161, 0.2);
+      text-align: center;
+    }
+    .thai-date {
+      font-size: 0.95rem;
+      font-weight: 400;
+      opacity: 0.95;
+    }
+    .thai-time {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      line-height: 1.25;
+    }
+
+    /* Main Form Card */
+    .form-card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 20px 18px 22px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .logo-container {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .logo-img {
+      max-height: 82px;
+      max-width: 100%;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+    .agency-title {
+      font-size: 1.22rem;
+      font-weight: 700;
+      color: var(--ems-primary);
+      text-align: center;
+      margin-bottom: 2px;
+    }
+    .agency-subtitle {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #4b5563;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    /* Mode Switcher Tabs (ลงเวลา vs แจ้งลา/แลกเวร) */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .mode-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 8px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #475569;
+      transition: all 0.2s ease;
+    }
+    .mode-tab-btn.active {
+      background: #ffffff;
+      color: var(--ems-primary);
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .required-field::after {
+      content: " *";
+      color: var(--ems-danger);
+      font-weight: 700;
+    }
+
+    .form-label {
+      font-weight: 500;
+      font-size: 0.91rem;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    .form-control, .form-select {
+      border-radius: 10px;
+      padding: 10px 12px;
+      border-color: #cbd5e1;
+      font-size: 0.94rem;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--ems-accent);
+      box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.15);
+    }
+
+    /* Self-Service Status Box */
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      margin-top: 8px;
+      border-left: 4px solid #64748b;
+      background: #f8fafc;
+    }
+    .status-banner.checked-in {
+      background: #ecfdf5;
+      border-left-color: #10b981;
+      color: #065f46;
+    }
+    .status-banner.not-checked-in {
+      background: #eff6ff;
+      border-left-color: #3b82f6;
+      color: #1e40af;
+    }
+    .status-banner.warning {
+      background: #fffbeb;
+      border-left-color: #f59e0b;
+      color: #92400e;
+    }
+
+    /* Off-site Mission Box */
+    .offsite-box {
+      display: none;
+      background: #fff7ed;
+      border: 1.5px solid #fb923c;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    /* EMS Vehicle Checklist Card */
+    .checklist-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 420px) {
+      .checklist-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .check-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #86efac;
+      background: #f0fdf4;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+      font-size: 0.85rem;
+    }
+    .check-pill.faulty {
+      border-color: #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .check-pill .badge-state {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* GPS Status Badges */
+    .location-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .location-status {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .valid-location {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .invalid-location {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .offsite-location {
+      background-color: #e0f2fe;
+      color: #075985;
+      border: 1px solid #7dd3fc;
+    }
+    .accuracy-warning {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      font-size: 0.83rem;
+    }
+
+    /* Camera Section */
+    .camera-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    #cameraPreview, #capturedImage {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      background: #0f172a;
+      display: none;
+      margin-top: 10px;
+    }
+    .camera-controls {
+      display: none;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Leave History Card */
+    .leave-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+    .loading-spinner {
+      width: 52px;
+      height: 52px;
+      border: 5px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 14px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .footer-text {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 0.75rem;
+      color: #64748b;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div id="loadingText" class="fw-semibold fs-6">กำลังตรวจสอบและบันทึกข้อมูล...</div>
+    <small class="text-white-50 mt-1">กรุณาอย่าปิดหน้าจอจนกว่าจะดำเนินการเสร็จสิ้น</small>
+  </div>
+
+  <div class="main-wrapper">
+    <!-- Top Navigation Bar (Routing) -->
+    <nav class="top-nav" aria-label="เมนูหลัก">
+      <a href="<?= scriptUrl ?>?page=form" target="_top" class="active"><i class="bi bi-clock-history me-1"></i>ลงเวลา</a>
+      <a href="<?= scriptUrl ?>?page=dashboard" target="_top"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+      <a href="<?= scriptUrl ?>?page=admin" target="_top"><i class="bi bi-gear me-1"></i>ผู้ดูแลระบบ</a>
+      <a href="<?= scriptUrl ?>?page=report" target="_top"><i class="bi bi-file-earmark-bar-graph me-1"></i>รายงาน</a>
+    </nav>
+
+    <!-- Real-time Thai Date & Clock -->
+    <div class="datetime-card">
+      <div class="thai-date" id="thaiDate">กำลังเทียบเวลา...</div>
+      <div class="thai-time" id="thaiTime">--:--:-- น.</div>
+    </div>
+
+    <!-- Main Form Card -->
+    <div class="form-card">
+      <div class="logo-container">
+        <img
+          src="https://img2.pic.in.th/pic/3e8446fc07282ca7d.jpg"
+          alt="โลโก้หน่วยกู้ชีพ อบต.พลับพลาไชย"
+          class="logo-img"
+          onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='inline-flex';"
+        >
+        <div id="logoFallback" style="display:none;width:72px;height:72px;border-radius:50%;background:#e3edf9;color:#0d47a1;align-items:center;justify-content:center;font-size:2rem;">
+          <i class="bi bi-shield-plus"></i>
+        </div>
+      </div>
+
+      <h1 class="agency-title">ระบบลงเวลาปฏิบัติงานออนไลน์</h1>
+      <div class="agency-subtitle" id="agencyNameDisplay">หน่วยกู้ชีพ อบต.พลับพลาไชย</div>
+
+      <!-- Mode Tabs: ลงเวลาปฏิบัติงาน / แจ้งลา-ขอแลกเวร -->
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab-btn active" id="tabBtnAttendance" onclick="switchModeTab('attendance')">
+          <i class="bi bi-stopwatch me-1"></i>ลงเวลาปฏิบัติงาน
+        </button>
+        <button type="button" class="mode-tab-btn" id="tabBtnLeave" onclick="switchModeTab('leave')">
+          <i class="bi bi-calendar2-week me-1"></i>แจ้งลา / แลกเวร
+        </button>
+      </div>
+
+      <!-- แถบแจ้งเตือนสถานะโหลด Config -->
+      <div id="configAlert" class="alert alert-warning py-2 px-3 small d-none align-items-center justify-content-between" role="alert">
+        <span id="configAlertMsg">กำลังโหลดค่าตั้งค่าระบบ...</span>
+        <button type="button" class="btn btn-sm btn-outline-dark ms-2 d-none" id="retryConfigBtn" onclick="initAppData()">ลองใหม่</button>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- แท็บที่ 1: ฟอร์มลงเวลาปฏิบัติงาน (พร้อมโหมดออกเหตุ, กะเวร, เช็กลิสต์รถ) -->
+      <!-- ================================================================== -->
+      <div id="panelAttendance">
+        <form id="attendanceForm" novalidate>
+          <!-- 1. เลือกรายชื่อเจ้าหน้าที่ -->
+          <div class="mb-3">
+            <label for="staffName" class="form-label required-field">
+              <i class="bi bi-person-badge me-1 text-primary"></i>ชื่อ-นามสกุลเจ้าหน้าที่
+            </label>
+            <select class="form-select" id="staffName" required disabled>
+              <option value="">กำลังโหลดรายชื่อเจ้าหน้าที่...</option>
+            </select>
+            <!-- Self-Service Status Banner -->
+            <div id="userStatusBanner" class="status-banner">
+              <span id="userStatusText">กำลังตรวจสอบสถานะล่าสุด...</span>
+            </div>
+          </div>
+
+          <!-- 2. ประเภทการลงเวลา และ กะ/เวรปฏิบัติงาน -->
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-sm-6">
+              <label for="checkType" class="form-label required-field">
+                <i class="bi bi-arrow-left-right me-1 text-primary"></i>ประเภทการลงเวลา
+              </label>
+              <select class="form-select" id="checkType" required onchange="handleCheckTypeChange()">
+                <option value="">-- เลือกประเภท --</option>
+                <option value="เข้างาน">🟢 เข้างาน</option>
+                <option value="ออกงาน">🔴 ออกงาน</option>
+                <option value="ปฏิบัติงานนอกสถานที่">🚑 ปฏิบัติงานนอกสถานที่ / ออกเหตุ</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-6">
+              <label for="shiftSelect" class="form-label required-field">
+                <i class="bi bi-calendar2-check me-1 text-primary"></i>กะ / เวรปฏิบัติงาน
+              </label>
+              <select class="form-select" id="shiftSelect" required>
+                <option value="เวรเช้า">เวรเช้า (08:30–16:30)</option>
+                <option value="เวรดึก">เวรดึก (16:30–08:30 ข้ามคืน)</option>
+                <option value="เวร 24 ชม.">เวร 24 ชม. (08:30–08:30)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 2.5 โหมดปฏิบัติงานนอกสถานที่ / ออกเหตุ (แสดงเมื่อเลือก ปฏิบัติงานนอกสถานที่) -->
+          <div id="offSiteSection" class="offsite-box">
+            <div class="fw-semibold text-danger small mb-2">
+              <i class="bi bi-truck-front-fill me-1"></i>โหมดปฏิบัติงานนอกสถานที่ / ออกเหตุภาคสนาม
+            </div>
+            <div class="small text-muted mb-2">
+              อนุญาตให้บันทึกพิกัดจริงนอกรัศมี อบต. ได้ โดยจำเป็นต้องระบุสถานที่/ภารกิจ และถ่ายภาพหน้างานประกอบทุกครั้ง
+            </div>
+            <label for="missionLocation" class="form-label required-field small mb-1">ชื่อสถานที่เกิดเหตุ / ภารกิจที่ปฏิบัติ</label>
+            <input type="text" class="form-control form-control-sm bg-white" id="missionLocation" placeholder="เช่น รับผู้ป่วยฉุกเฉิน ม.4 / อุบัติเหตุ ถ.สายหลัก / ส่งต่อ รพ.">
+          </div>
+
+          <!-- 3. ตรวจสอบพิกัด GPS (Geofencing + Accuracy Guard) -->
+          <div class="mb-3">
+            <label class="form-label required-field">
+              <i class="bi bi-geo-alt-fill me-1 text-danger"></i>พิกัดตำแหน่งปัจจุบัน (GPS)
+            </label>
+            <div class="location-box">
+              <button type="button" class="btn btn-primary w-100 fw-medium" id="btnGetLocation" onclick="getLocation()" disabled>
+                <i class="bi bi-crosshair me-1"></i>กำลังโหลดค่าตั้งค่าระบบ...
+              </button>
+
+              <input type="hidden" id="latitude">
+              <input type="hidden" id="longitude">
+              <input type="hidden" id="gpsAccuracy">
+
+              <div class="row g-2 mt-2">
+                <div class="col-7">
+                  <label class="small text-muted mb-1">พิกัดของคุณ</label>
+                  <input type="text" class="form-control form-control-sm bg-white" id="yourLocation" placeholder="ยังไม่ได้ดึงพิกัด" readonly>
+                </div>
+                <div class="col-5">
+                  <label class="small text-muted mb-1">ระยะห่างจากจุด</label>
+                  <input type="text" class="form-control form-control-sm bg-white" id="distanceDisplay" placeholder="-" readonly>
+                </div>
+              </div>
+
+              <div id="locationStatus" class="location-status"></div>
+              <div id="accuracyWarning" class="accuracy-warning"></div>
+            </div>
+          </div>
+
+          <!-- 4. เช็กลิสต์ส่งมอบเวรและรถกู้ชีพ (Handover & Readiness Checklist) -->
+          <div class="mb-3">
+            <div class="checklist-card">
+              <div class="d-flex align-items-center justify-content-between">
+                <label class="form-label mb-0 fw-semibold" for="enableChecklistSwitch">
+                  <i class="bi bi-clipboard2-pulse-fill me-1 text-danger"></i>เช็กลิสต์รถกู้ชีพ / ส่งมอบเวร
+                </label>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="enableChecklistSwitch" checked onchange="toggleChecklistBody()">
+                  <label class="form-check-label small text-muted" for="enableChecklistSwitch">บันทึก</label>
+                </div>
+              </div>
+
+              <div id="checklistBody">
+                <div class="small text-muted mt-1">แตะที่รายการเพื่อสลับสถานะ <span class="text-success fw-semibold">พร้อม</span> / <span class="text-danger fw-semibold">ชำรุด-ไม่พร้อม</span></div>
+                <div class="checklist-grid">
+                  <div class="check-pill" id="pill_fuel" onclick="toggleChecklistItem('fuel')">
+                    <span>⛽ น้ำมันรถกู้ชีพ</span>
+                    <span class="badge-state bg-success text-white" id="badge_fuel">พร้อม</span>
+                  </div>
+                  <div class="check-pill" id="pill_oxygen" onclick="toggleChecklistItem('oxygen')">
+                    <span>🫁 ถังออกซิเจน</span>
+                    <span class="badge-state bg-success text-white" id="badge_oxygen">พร้อม</span>
+                  </div>
+                  <div class="check-pill" id="pill_firstAid" onclick="toggleChecklistItem('firstAid')">
+                    <span>🩹 อุปกรณ์ปฐมพยาบาล</span>
+                    <span class="badge-state bg-success text-white" id="badge_firstAid">พร้อม</span>
+                  </div>
+                  <div class="check-pill" id="pill_radio" onclick="toggleChecklistItem('radio')">
+                    <span>📻 วิทยุสื่อสาร</span>
+                    <span class="badge-state bg-success text-white" id="badge_radio">พร้อม</span>
+                  </div>
+                </div>
+
+                <div class="mt-2">
+                  <label for="checklistIssueNote" class="small text-muted mb-1" id="checklistNoteLabel">หมายเหตุส่งมอบเวร / แจ้งชำรุด (ถ้ามี)</label>
+                  <input type="text" class="form-control form-control-sm bg-white" id="checklistIssueNote" placeholder="เช่น น้ำมันเหลือ 1/4 ถัง, เปลี่ยนถังออกซิเจนสำรองแล้ว">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. กล้องถ่ายภาพสด + ลายน้ำอัตโนมัติ -->
+          <div class="mb-3">
+            <label class="form-label required-field">
+              <i class="bi bi-camera-fill me-1 text-primary"></i>ถ่ายภาพยืนยันตัวตน / หน้างาน (ลายน้ำอัตโนมัติ)
+            </label>
+            <div class="form-text text-muted mb-1 mt-0">แนะนำให้เลือกชื่อและดึงพิกัด GPS ให้เรียบร้อยก่อนถ่ายภาพ เพื่อให้ข้อมูลในลายน้ำครบถ้วน</div>
+            <div class="camera-box">
+              <button type="button" class="btn btn-secondary w-100 fw-medium" id="btnOpenCamera" onclick="openCamera()">
+                <i class="bi bi-camera-video me-1"></i>เปิดกล้องถ่ายภาพ
+              </button>
+
+              <!-- รองรับ iOS Safari ด้วย playsinline และ muted -->
+              <video id="cameraPreview" autoplay playsinline muted></video>
+              <img id="capturedImage" alt="ภาพถ่ายยืนยันการลงเวลา">
+              <canvas id="captureCanvas" style="display:none;"></canvas>
+
+              <!-- ปุ่มขณะกำลังเปิดกล้อง -->
+              <div class="camera-controls" id="liveCameraControls">
+                <button type="button" class="btn btn-success flex-grow-1" onclick="captureImage()">
+                  <i class="bi bi-camera me-1"></i>ถ่ายภาพ
+                </button>
+                <button type="button" class="btn btn-outline-primary" onclick="switchCamera()" title="สลับกล้องหน้า/หลัง">
+                  <i class="bi bi-arrow-repeat"></i> สลับกล้อง
+                </button>
+                <button type="button" class="btn btn-outline-danger" onclick="stopCamera()" title="ปิดกล้อง">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+
+              <!-- ปุ่มหลังถ่ายภาพสำเร็จ -->
+              <div class="camera-controls" id="capturedControls">
+                <button type="button" class="btn btn-outline-danger w-100" onclick="retakeImage()">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>ถ่ายภาพใหม่
+                </button>
+              </div>
+
+              <input type="hidden" id="imageData">
+            </div>
+          </div>
+
+          <!-- ปุ่มบันทึกข้อมูล -->
+          <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold shadow-sm mt-2" id="submitButton">
+            <i class="bi bi-check-circle-fill me-2"></i>ยืนยันการลงเวลา
+          </button>
+        </form>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- แท็บที่ 2: ฟอร์มแจ้งลา / ขอแลกเวร (Leave & Shift Swap Request)       -->
+      <!-- ================================================================== -->
+      <div id="panelLeave" style="display:none;">
+        <form id="leaveForm" novalidate>
+          <div class="mb-3">
+            <label for="leaveStaffName" class="form-label required-field">
+              <i class="bi bi-person-badge me-1 text-primary"></i>ชื่อ-นามสกุลผู้แจ้ง
+            </label>
+            <select class="form-select" id="leaveStaffName" required disabled onchange="loadUserLeaveHistory()">
+              <option value="">กำลังโหลดรายชื่อเจ้าหน้าที่...</option>
+            </select>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-sm-6">
+              <label for="leaveDate" class="form-label required-field">
+                <i class="bi bi-calendar-event me-1 text-primary"></i>วันที่ลา / ขอแลกเวร
+              </label>
+              <input type="date" class="form-control" id="leaveDate" required>
+            </div>
+            <div class="col-12 col-sm-6">
+              <label for="leaveType" class="form-label required-field">
+                <i class="bi bi-tag me-1 text-primary"></i>ประเภทคำขอ
+              </label>
+              <select class="form-select" id="leaveType" required onchange="handleLeaveTypeChange()">
+                <option value="">-- เลือกประเภท --</option>
+                <option value="ลาป่วย">🤒 ลาป่วย</option>
+                <option value="ลากิจ">📋 ลากิจ</option>
+                <option value="ขอแลกเวร">🔄 ขอแลกเวร</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ผู้เข้าเวรแทน (แสดงเมื่อเลือก ขอแลกเวร) -->
+          <div class="mb-3" id="substituteSection" style="display:none;">
+            <label for="substituteName" class="form-label required-field">
+              <i class="bi bi-people-fill me-1 text-success"></i>ชื่อเจ้าหน้าที่ผู้เข้าเวรแทน
+            </label>
+            <select class="form-select" id="substituteName">
+              <option value="">-- เลือกผู้เข้าเวรแทน --</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="leaveReason" class="form-label required-field">
+              <i class="bi bi-chat-left-text me-1 text-primary"></i>เหตุผล / รายละเอียด
+            </label>
+            <textarea class="form-control" id="leaveReason" rows="3" required placeholder="ระบุเหตุผลการลา หรือรายละเอียดเวรที่ต้องการแลก"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold shadow-sm" id="submitLeaveBtn">
+            <i class="bi bi-send-check-fill me-2"></i>ส่งคำขอแจ้งลา / แลกเวร
+          </button>
+        </form>
+
+        <!-- ประวัติคำขอลา/แลกเวรล่าสุดของผู้ใช้งาน -->
+        <div class="mt-4 pt-3 border-top">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="fw-semibold small text-secondary"><i class="bi bi-clock-history me-1"></i>ประวัติคำขอล่าสุดของคุณ</span>
+            <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 small" onclick="loadUserLeaveHistory()">รีเฟรช</button>
+          </div>
+          <div id="userLeaveHistory" class="small text-muted text-center py-2">
+            เลือกชื่อ-นามสกุลเพื่อดูประวัติคำขอแจ้งลา / แลกเวร
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-text">
+        © <span id="currentYear"></span> ระบบลงเวลาปฏิบัติงานออนไลน์ v5.0<br>
+        พัฒนาโดย นักป้องกันฯ อบต.พลับพลาไชย
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // 1. ตัวแปรระบบ (State & Configuration)
+    // ========================================================================
+    const SYSTEM_CONFIG = {
+      loaded: false,
+      maxDistance: 100,
+      targetLatitude: 14.510033,
+      targetLongitude: 99.915932,
+      maxGpsAccuracy: 100,
+      agencyName: 'หน่วยกู้ชีพ อบต.พลับพลาไชย',
+      shifts: [
+        { name: 'เวรเช้า', start: '08:30', end: '16:30', overnight: false },
+        { name: 'เวรดึก', start: '16:30', end: '08:30', overnight: true },
+        { name: 'เวร 24 ชม.', start: '08:30', end: '08:30', overnight: true }
+      ]
+    };
+
+    const THAI_MONTHS = [
+      'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน',
+      'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม',
+      'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    ];
+    const THAI_DAYS = [
+      'วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ',
+      'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'
+    ];
+
+    const CHECKLIST_STATE = {
+      fuel: true,
+      oxygen: true,
+      firstAid: true,
+      radio: true
+    };
+
+    let STAFF_CACHE = [];
+    let cameraStream = null;
+    let currentFacingMode = 'user';
+    let latestUserStatus = null;
+
+    // ========================================================================
+    // 2. เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บ (ไม่บล็อกนาฬิกา)
+    // ========================================================================
+    document.addEventListener('DOMContentLoaded', function() {
+      // แสดงปี พ.ศ. ใน Footer และเริ่มนาฬิกาเรียลไทม์ทันที
+      document.getElementById('currentYear').textContent = new Date().getFullYear() + 543;
+      updateThaiDateTime();
+      setInterval(updateThaiDateTime, 1000);
+
+      // กำหนดวันที่เริ่มต้นในฟอร์มแจ้งลาเป็นวันนี้
+      setDefaultLeaveDate();
+
+      // เตรียม Device Fingerprint ID
+      getOrCreateDeviceId();
+
+      // ผูก Event เลือกรายชื่อเจ้าหน้าที่
+      document.getElementById('staffName').addEventListener('change', handleStaffSelection);
+
+      // โหลดค่าตั้งค่าและรายชื่อจากหลังบ้านแบบปลอดภัย
+      initAppData();
+    });
+
+    function setDefaultLeaveDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      document.getElementById('leaveDate').value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    /**
+     * สลับแท็บระหว่างหน้า ลงเวลาปฏิบัติงาน และหน้า แจ้งลา/ขอแลกเวร
+     */
+    function switchModeTab(mode) {
+      const isAttendance = (mode === 'attendance');
+      document.getElementById('panelAttendance').style.display = isAttendance ? 'block' : 'none';
+      document.getElementById('panelLeave').style.display = isAttendance ? 'none' : 'block';
+      document.getElementById('tabBtnAttendance').classList.toggle('active', isAttendance);
+      document.getElementById('tabBtnLeave').classList.toggle('active', !isAttendance);
+
+      if (!isAttendance) {
+        stopCamera();
+        // ซิงก์ชื่อจากหน้าลงเวลามาให้สะดวกขึ้นหากยังไม่ได้เลือกในแท็บลา
+        const currentStaff = document.getElementById('staffName').value;
+        const leaveSelect = document.getElementById('leaveStaffName');
+        if (currentStaff && !leaveSelect.value) {
+          leaveSelect.value = currentStaff;
+          loadUserLeaveHistory();
+        }
+      }
+    }
+
+    /**
+     * โหลด Config (รวมกะการทำงาน) และรายชื่อเจ้าหน้าที่จาก Google Apps Script
+     */
+    async function initAppData() {
+      const configAlert = document.getElementById('configAlert');
+      const configAlertMsg = document.getElementById('configAlertMsg');
+      const retryBtn = document.getElementById('retryConfigBtn');
+      const btnLoc = document.getElementById('btnGetLocation');
+
+      SYSTEM_CONFIG.loaded = false;
+      btnLoc.disabled = true;
+      btnLoc.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดค่าตั้งค่าระบบ...';
+      configAlert.classList.add('d-none');
+      retryBtn.classList.add('d-none');
+
+      // 1) โหลดค่า Config
+      try {
+        const cfg = await runServerFunction('getConfigValues');
+        SYSTEM_CONFIG.maxDistance = Number(cfg.maxDistance) || 100;
+        SYSTEM_CONFIG.targetLatitude = Number(cfg.targetLatitude);
+        SYSTEM_CONFIG.targetLongitude = Number(cfg.targetLongitude);
+        SYSTEM_CONFIG.maxGpsAccuracy = Number(cfg.maxGpsAccuracy) || 100;
+        if (cfg.agencyName) {
+          SYSTEM_CONFIG.agencyName = cfg.agencyName;
+          document.getElementById('agencyNameDisplay').textContent = cfg.agencyName;
+        }
+        if (Array.isArray(cfg.shifts) && cfg.shifts.length > 0) {
+          SYSTEM_CONFIG.shifts = cfg.shifts;
+        }
+        populateShiftSelect(SYSTEM_CONFIG.shifts);
+
+        SYSTEM_CONFIG.loaded = true;
+        btnLoc.disabled = false;
+        updateLocationButtonLabel();
+      } catch (err) {
+        console.error('Load config error:', err);
+        configAlert.classList.remove('d-none');
+        configAlert.classList.add('d-flex');
+        configAlertMsg.textContent = 'โหลดค่าตั้งค่าไม่สำเร็จ: ' + (err.message || 'กรุณาลองใหม่');
+        retryBtn.classList.remove('d-none');
+        btnLoc.disabled = true;
+        btnLoc.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>ไม่สามารถดึงพิกัดได้ (โหลด Config ไม่สำเร็จ)';
+      }
+
+      // 2) โหลดรายชื่อเจ้าหน้าที่ Active
+      try {
+        const staffList = await runServerFunction('getNames');
+        STAFF_CACHE = staffList || [];
+        populateAllStaffDropdowns(STAFF_CACHE);
+      } catch (err) {
+        console.error('Load names error:', err);
+        const select = document.getElementById('staffName');
+        select.innerHTML = '<option value="">โหลดรายชื่อไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ</option>';
+        select.disabled = true;
+        Swal.fire('โหลดรายชื่อไม่สำเร็จ', err.message || 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต', 'error');
+      }
+    }
+
+    function runServerFunction(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(new Error(err && err.message ? err.message : String(err))))
+          [fnName](...args);
+      });
+    }
+
+    function populateAllStaffDropdowns(staffList) {
+      const targets = [
+        { id: 'staffName', placeholder: '-- กรุณาเลือกชื่อ-นามสกุล --' },
+        { id: 'leaveStaffName', placeholder: '-- กรุณาเลือกชื่อผู้แจ้ง --' },
+        { id: 'substituteName', placeholder: '-- เลือกชื่อผู้เข้าเวรแทน --' }
+      ];
+
+      targets.forEach((cfg) => {
+        const select = document.getElementById(cfg.id);
+        select.innerHTML = '';
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = staffList.length > 0 ? cfg.placeholder : '-- ยังไม่มีรายชื่อเจ้าหน้าที่ --';
+        select.appendChild(defaultOpt);
+
+        staffList.forEach((item) => {
+          const option = document.createElement('option');
+          option.value = item.name;
+          const extra = item.team ? ` (${item.team})` : (item.position ? ` (${item.position})` : '');
+          option.textContent = item.name + extra;
+          select.appendChild(option);
+        });
+        select.disabled = staffList.length === 0;
+      });
+    }
+
+    /**
+     * เติมรายการกะการทำงานจาก Config พร้อมเลือกกะเริ่มต้นตามเวลาปัจจุบัน
+     */
+    function populateShiftSelect(shifts) {
+      const select = document.getElementById('shiftSelect');
+      select.innerHTML = '';
+      shifts.forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s.name;
+        const overnightTag = s.overnight ? ' ข้ามคืน' : '';
+        opt.textContent = `${s.name} (${s.start}–${s.end}${overnightTag})`;
+        select.appendChild(opt);
+      });
+
+      // แนะนำกะอัตโนมัติตามเวลาปัจจุบัน (15:00-04:00 แนะนำเวรดึก หากมี)
+      const hour = new Date().getHours();
+      if (hour >= 15 || hour < 5) {
+        const nightShift = shifts.find((s) => s.name.indexOf('ดึก') !== -1);
+        if (nightShift) select.value = nightShift.name;
+      } else {
+        const dayShift = shifts.find((s) => s.name.indexOf('เช้า') !== -1);
+        if (dayShift) select.value = dayShift.name;
+      }
+    }
+
+    // ========================================================================
+    // 3. นาฬิกาภาษาไทย & Device Fingerprint
+    // ========================================================================
+    function updateThaiDateTime() {
+      const now = new Date();
+      const dayName = THAI_DAYS[now.getDay()];
+      const monthName = THAI_MONTHS[now.getMonth()];
+      const thaiYear = now.getFullYear() + 543;
+
+      const dateStr = `${dayName}ที่ ${now.getDate()} ${monthName} พ.ศ. ${thaiYear}`;
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+
+      document.getElementById('thaiDate').textContent = dateStr;
+      document.getElementById('thaiTime').textContent = `${hh}:${mm}:${ss} น.`;
+    }
+
+    function getOrCreateDeviceId() {
+      const STORAGE_KEY = 'ems_attendance_device_id';
+      try {
+        let id = localStorage.getItem(STORAGE_KEY);
+        if (!id) {
+          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            id = 'DEV-' + window.crypto.randomUUID().slice(0, 12).toUpperCase();
+          } else {
+            id = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase() + Date.now().toString(36).slice(-4).toUpperCase();
+          }
+          localStorage.setItem(STORAGE_KEY, id);
+        }
+        return id;
+      } catch (e) {
+        return 'DEV-NOSTORAGE';
+      }
+    }
+
+    // ========================================================================
+    // 4. Self-Service Status Check + จัดการโหมดออกเหตุ & เช็กลิสต์รถกู้ชีพ
+    // ========================================================================
+    async function handleStaffSelection() {
+      const name = document.getElementById('staffName').value;
+      const banner = document.getElementById('userStatusBanner');
+      const textEl = document.getElementById('userStatusText');
+      const checkTypeSelect = document.getElementById('checkType');
+
+      latestUserStatus = null;
+
+      if (!name) {
+        banner.style.display = 'none';
+        checkTypeSelect.value = '';
+        handleCheckTypeChange();
+        return;
+      }
+
+      banner.style.display = 'block';
+      banner.className = 'status-banner';
+      textEl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังตรวจสอบสถานะล่าสุด...';
+
+      try {
+        const status = await runServerFunction('getUserLatestStatus', name);
+        latestUserStatus = status;
+
+        if (status.isCheckedIn) {
+          banner.className = 'status-banner checked-in';
+          textEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i><strong>สถานะปัจจุบัน:</strong> ${escapeHtmlClient(status.statusText)}`;
+          // ตั้งกะให้ตรงกับตอนเข้างานโดยอัตโนมัติ
+          if (status.lastShift) {
+            const shiftSelect = document.getElementById('shiftSelect');
+            if (Array.from(shiftSelect.options).some((o) => o.value === status.lastShift)) {
+              shiftSelect.value = status.lastShift;
+            }
+          }
+        } else if (status.expiredOpenCheckIn) {
+          banner.className = 'status-banner warning';
+          textEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>${escapeHtmlClient(status.statusText)}`;
+        } else {
+          banner.className = 'status-banner not-checked-in';
+          textEl.innerHTML = `<i class="bi bi-info-circle-fill me-1"></i><strong>สถานะล่าสุด:</strong> ${escapeHtmlClient(status.statusText)}`;
+        }
+
+        if (status.suggestedType) {
+          checkTypeSelect.value = status.suggestedType;
+          handleCheckTypeChange();
+        }
+      } catch (err) {
+        banner.className = 'status-banner warning';
+        textEl.textContent = 'ไม่สามารถดึงสถานะล่าสุดได้ กรุณาเลือกประเภทการลงเวลาด้วยตนเอง';
+      }
+    }
+
+    function handleCheckTypeChange() {
+      const checkType = document.getElementById('checkType').value;
+      const isOffSite = (checkType === 'ปฏิบัติงานนอกสถานที่');
+      document.getElementById('offSiteSection').style.display = isOffSite ? 'block' : 'none';
+
+      // อัปเดตปุ่ม GPS และแถบสถานะพิกัดหากดึงพิกัดไว้แล้ว
+      updateLocationButtonLabel();
+      refreshLocationStatusBadge();
+    }
+
+    function updateLocationButtonLabel() {
+      if (!SYSTEM_CONFIG.loaded) return;
+      const btnLoc = document.getElementById('btnGetLocation');
+      const isOffSite = (document.getElementById('checkType').value === 'ปฏิบัติงานนอกสถานที่');
+      if (isOffSite) {
+        btnLoc.innerHTML = '<i class="bi bi-geo-alt-fill me-1"></i>ดึงพิกัดหน้างานจริง (ไม่จำกัดรัศมี)';
+      } else {
+        btnLoc.innerHTML = `<i class="bi bi-crosshair me-1"></i>ดึงพิกัดอัตโนมัติ (รัศมี ${SYSTEM_CONFIG.maxDistance} ม.)`;
+      }
+    }
+
+    function toggleChecklistBody() {
+      const enabled = document.getElementById('enableChecklistSwitch').checked;
+      document.getElementById('checklistBody').style.display = enabled ? 'block' : 'none';
+    }
+
+    function toggleChecklistItem(key) {
+      CHECKLIST_STATE[key] = !CHECKLIST_STATE[key];
+      const isReady = CHECKLIST_STATE[key];
+      const pill = document.getElementById('pill_' + key);
+      const badge = document.getElementById('badge_' + key);
+
+      if (isReady) {
+        pill.classList.remove('faulty');
+        badge.className = 'badge-state bg-success text-white';
+        badge.textContent = 'พร้อม';
+      } else {
+        pill.classList.add('faulty');
+        badge.className = 'badge-state bg-danger text-white';
+        badge.textContent = 'ไม่พร้อม';
+      }
+
+      // หากมีรายการใดไม่พร้อม ให้เน้นช่องหมายเหตุให้ระบุอาการชำรุด
+      const hasFaulty = Object.values(CHECKLIST_STATE).some((v) => v === false);
+      const noteLabel = document.getElementById('checklistNoteLabel');
+      if (hasFaulty) {
+        noteLabel.innerHTML = '<span class="text-danger fw-semibold">ระบุอาการชำรุด / รายการที่ไม่พร้อม *</span>';
+      } else {
+        noteLabel.textContent = 'หมายเหตุส่งมอบเวร / แจ้งชำรุด (ถ้ามี)';
+      }
+    }
+
+    function resetChecklistUI() {
+      ['fuel', 'oxygen', 'firstAid', 'radio'].forEach((key) => {
+        CHECKLIST_STATE[key] = true;
+        const pill = document.getElementById('pill_' + key);
+        const badge = document.getElementById('badge_' + key);
+        pill.classList.remove('faulty');
+        badge.className = 'badge-state bg-success text-white';
+        badge.textContent = 'พร้อม';
+      });
+      document.getElementById('enableChecklistSwitch').checked = true;
+      document.getElementById('checklistBody').style.display = 'block';
+      document.getElementById('checklistIssueNote').value = '';
+      document.getElementById('checklistNoteLabel').textContent = 'หมายเหตุส่งมอบเวร / แจ้งชำรุด (ถ้ามี)';
+    }
+
+    // ========================================================================
+    // 5. ระบบพิกัด GPS + Accuracy Guard + Haversine
+    // ========================================================================
+    function getLocation() {
+      if (!SYSTEM_CONFIG.loaded) {
+        Swal.fire('กรุณารอสักครู่', 'ระบบกำลังโหลดค่าตั้งค่าพิกัดเป้าหมาย กรุณาลองใหม่', 'warning');
+        return;
+      }
+      if (!navigator.geolocation) {
+        Swal.fire('ไม่รองรับ GPS', 'เบราว์เซอร์ของคุณไม่รองรับการระบุตำแหน่ง (Geolocation)', 'error');
+        return;
+      }
+
+      Swal.fire({
+        title: 'กำลังดึงพิกัด GPS...',
+        text: 'กรุณาเปิด GPS และอยู่ในที่โล่งเพื่อให้สัญญาณแม่นยำ',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const lat = Number(position.coords.latitude.toFixed(8));
+              const lng = Number(position.coords.longitude.toFixed(8));
+              const accuracy = position.coords.accuracy ? Math.round(position.coords.accuracy) : 0;
+
+              document.getElementById('latitude').value = lat;
+              document.getElementById('longitude').value = lng;
+              document.getElementById('gpsAccuracy').value = accuracy;
+              document.getElementById('yourLocation').value = `${lat}, ${lng}`;
+
+              const distance = calculateDistance(
+                lat, lng,
+                SYSTEM_CONFIG.targetLatitude,
+                SYSTEM_CONFIG.targetLongitude
+              );
+              document.getElementById('distanceDisplay').value = `${distance.toFixed(2)} ม.`;
+
+              refreshLocationStatusBadge();
+
+              // Accuracy Guard
+              const accEl = document.getElementById('accuracyWarning');
+              if (accuracy > SYSTEM_CONFIG.maxGpsAccuracy) {
+                accEl.style.display = 'block';
+                accEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i><strong>สัญญาณ GPS คลาดเคลื่อนสูง (±${accuracy} เมตร)</strong> แนะนำให้ออกไปที่โล่งแล้วกดดึงพิกัดใหม่อีกครั้ง`;
+              } else {
+                accEl.style.display = 'none';
+              }
+
+              Swal.close();
+              const isOffSite = (document.getElementById('checkType').value === 'ปฏิบัติงานนอกสถานที่');
+              if (accuracy > SYSTEM_CONFIG.maxGpsAccuracy) {
+                Swal.fire({
+                  icon: 'warning',
+                  title: 'ดึงพิกัดแล้ว แต่สัญญาณคลาดเคลื่อนสูง',
+                  html: `ความคลาดเคลื่อนปัจจุบัน <strong>±${accuracy} เมตร</strong><br>แนะนำให้กดดึงพิกัดใหม่ในที่โล่ง`,
+                  confirmButtonText: 'รับทราบ'
+                });
+              } else {
+                const okArea = isOffSite || (distance <= SYSTEM_CONFIG.maxDistance);
+                Swal.fire({
+                  icon: okArea ? 'success' : 'warning',
+                  title: isOffSite ? 'ดึงพิกัดหน้างานสำเร็จ' : (okArea ? 'ดึงพิกัดสำเร็จ' : 'อยู่นอกพื้นที่ที่อนุญาต'),
+                  text: `ระยะห่างจากหน่วย ${distance.toFixed(2)} เมตร (ความแม่นยำ ±${accuracy} ม.)`,
+                  timer: 2200,
+                  showConfirmButton: false
+                });
+              }
+            },
+            (error) => {
+              Swal.close();
+              let errTitle = 'ไม่สามารถดึงพิกัดได้';
+              let errMsg = 'กรุณาลองใหม่อีกครั้ง';
+              switch (error.code) {
+                case error.PERMISSION_DENIED:
+                  errTitle = 'ไม่ได้รับอนุญาตเข้าถึงตำแหน่ง';
+                  errMsg = 'กรุณาเปิดสิทธิ์ Location (ตำแหน่งที่ตั้ง) ให้กับเบราว์เซอร์ แล้วกดดึงพิกัดใหม่';
+                  break;
+                case error.POSITION_UNAVAILABLE:
+                  errTitle = 'ไม่พบสัญญาณ GPS';
+                  errMsg = 'กรุณาตรวจสอบว่าได้เปิด GPS บนมือถือแล้ว และลองขยับไปบริเวณที่มีสัญญาณ';
+                  break;
+                case error.TIMEOUT:
+                  errTitle = 'หมดเวลารอสัญญาณ GPS';
+                  errMsg = 'สัญญาณ GPS ตอบสนองช้าเกินไป กรุณากดดึงพิกัดใหม่อีกครั้ง';
+                  break;
+              }
+              Swal.fire(errTitle, errMsg, 'error');
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+          );
+        }
+      });
+    }
+
+    function refreshLocationStatusBadge() {
+      const lat = parseFloat(document.getElementById('latitude').value);
+      const lng = parseFloat(document.getElementById('longitude').value);
+      const statusEl = document.getElementById('locationStatus');
+
+      if (isNaN(lat) || isNaN(lng)) {
+        statusEl.style.display = 'none';
+        return;
+      }
+
+      const distance = calculateDistance(lat, lng, SYSTEM_CONFIG.targetLatitude, SYSTEM_CONFIG.targetLongitude);
+      const isOffSite = (document.getElementById('checkType').value === 'ปฏิบัติงานนอกสถานที่');
+      statusEl.style.display = 'block';
+
+      if (isOffSite) {
+        statusEl.className = 'location-status offsite-location';
+        statusEl.innerHTML = `<i class="bi bi-truck-front-fill me-1"></i>โหมดปฏิบัติงานนอกสถานที่ (ห่างจากหน่วย ${distance.toFixed(1)} ม. — อนุญาตบันทึกได้)`;
+      } else if (distance <= SYSTEM_CONFIG.maxDistance) {
+        statusEl.className = 'location-status valid-location';
+        statusEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>อยู่ในพื้นที่ที่อนุญาต (ไม่เกิน ${SYSTEM_CONFIG.maxDistance} ม.)`;
+      } else {
+        statusEl.className = 'location-status invalid-location';
+        statusEl.innerHTML = `<i class="bi bi-x-circle-fill me-1"></i>อยู่นอกเขตพื้นที่ที่อนุญาต (ห่าง ${distance.toFixed(1)} ม. / กำหนด ${SYSTEM_CONFIG.maxDistance} ม.)`;
+      }
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => deg * (Math.PI / 180);
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // ========================================================================
+    // 6. ระบบกล้องถ่ายภาพสด (iOS/Android) + สลับกล้อง + ลายน้ำอัตโนมัติ
+    // ========================================================================
+    async function openCamera() {
+      const video = document.getElementById('cameraPreview');
+      const capturedImg = document.getElementById('capturedImage');
+      const btnOpen = document.getElementById('btnOpenCamera');
+      const liveControls = document.getElementById('liveCameraControls');
+      const capturedControls = document.getElementById('capturedControls');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        Swal.fire('ไม่รองรับกล้อง', 'เบราว์เซอร์นี้ไม่รองรับการเปิดกล้องถ่ายภาพ กรุณาเปิดผ่าน Chrome หรือ Safari', 'error');
+        return;
+      }
+
+      stopCameraStreamOnly();
+
+      try {
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: currentFacingMode },
+              width: { ideal: 1280 },
+              height: { ideal: 960 }
+            },
+            audio: false
+          });
+        } catch (constraintErr) {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
+        video.srcObject = cameraStream;
+        video.setAttribute('playsinline', true);
+        video.muted = true;
+        video.style.display = 'block';
+        capturedImg.style.display = 'none';
+        btnOpen.style.display = 'none';
+        liveControls.style.display = 'flex';
+        capturedControls.style.display = 'none';
+
+        await video.play();
+      } catch (error) {
+        console.error('Camera error:', error);
+        let msg = 'ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์การใช้งานกล้องในเบราว์เซอร์';
+        if (error.name === 'NotAllowedError') {
+          msg = 'คุณปฏิเสธการเข้าถึงกล้อง กรุณาเปิดสิทธิ์กล้องในการตั้งค่าเบราว์เซอร์แล้วลองใหม่';
+        } else if (error.name === 'NotFoundError') {
+          msg = 'ไม่พบอุปกรณ์กล้องบนเครื่องนี้';
+        }
+        Swal.fire('เปิดกล้องไม่สำเร็จ', msg, 'error');
+      }
+    }
+
+    function switchCamera() {
+      currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+      openCamera();
+    }
+
+    function stopCameraStreamOnly() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('cameraPreview');
+      if (video) video.srcObject = null;
+    }
+
+    function stopCamera() {
+      stopCameraStreamOnly();
+      document.getElementById('cameraPreview').style.display = 'none';
+      document.getElementById('liveCameraControls').style.display = 'none';
+      if (!document.getElementById('imageData').value) {
+        document.getElementById('btnOpenCamera').style.display = 'block';
+      }
+    }
+
+    function captureImage() {
+      const video = document.getElementById('cameraPreview');
+      const canvas = document.getElementById('captureCanvas');
+      const capturedImg = document.getElementById('capturedImage');
+      const imageDataInput = document.getElementById('imageData');
+
+      if (video.readyState < 2 || !video.videoWidth) {
+        Swal.fire('กรุณารอสักครู่', 'ภาพจากกล้องยังไม่พร้อม กรุณากดถ่ายภาพอีกครั้ง', 'warning');
+        return;
+      }
+
+      const maxW = 800;
+      const maxH = 600;
+      let width = video.videoWidth;
+      let height = video.videoHeight;
+
+      if (width > height) {
+        if (width > maxW) {
+          height = Math.round(height * (maxW / width));
+          width = maxW;
+        }
+      } else {
+        if (height > maxH) {
+          width = Math.round(width * (maxH / height));
+          height = maxH;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, width, height);
+
+      drawWatermark(ctx, width, height);
+
+      const finalDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+      imageDataInput.value = finalDataUrl;
+      capturedImg.src = finalDataUrl;
+      capturedImg.style.display = 'block';
+
+      stopCameraStreamOnly();
+      video.style.display = 'none';
+      document.getElementById('liveCameraControls').style.display = 'none';
+      document.getElementById('btnOpenCamera').style.display = 'none';
+      document.getElementById('capturedControls').style.display = 'flex';
+    }
+
+    function drawWatermark(ctx, width, height) {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear() + 543;
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const sec = String(now.getSeconds()).padStart(2, '0');
+
+      const staffName = document.getElementById('staffName').value || 'ยังไม่ระบุชื่อ';
+      const checkType = document.getElementById('checkType').value || 'ลงเวลา';
+      const shift = document.getElementById('shiftSelect').value || '';
+      const missionLoc = document.getElementById('missionLocation').value.trim();
+      const lat = document.getElementById('latitude').value;
+      const lng = document.getElementById('longitude').value;
+      const dist = document.getElementById('distanceDisplay').value;
+
+      const lines = [
+        `${SYSTEM_CONFIG.agencyName} | ${dd}/${mm}/${yyyy} ${hh}:${min}:${sec} น.`,
+        `ผู้ลงเวลา: ${staffName} (${checkType}${shift ? ' - ' + shift : ''})`,
+        (lat && lng)
+          ? `GPS: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)} | ระยะห่าง: ${dist || '-'}`
+          : 'GPS: ยังไม่ได้ดึงพิกัดขณะถ่ายภาพ'
+      ];
+      if (checkType === 'ปฏิบัติงานนอกสถานที่' && missionLoc) {
+        lines.push(`ภารกิจ/สถานที่: ${missionLoc.substring(0, 55)}`);
+      }
+
+      const fontSize = Math.max(12, Math.round(width * 0.022));
+      const lineHeight = Math.round(fontSize * 1.42);
+      const padding = Math.round(fontSize * 0.75);
+      const boxHeight = (lineHeight * lines.length) + (padding * 1.3);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillRect(0, height - boxHeight, width, boxHeight);
+
+      ctx.fillStyle = checkType === 'ปฏิบัติงานนอกสถานที่' ? '#fb923c' : '#38bdf8';
+      ctx.fillRect(0, height - boxHeight, width, 3);
+
+      ctx.textBaseline = 'top';
+      const startY = height - boxHeight + padding * 0.55;
+
+      lines.forEach((line, idx) => {
+        ctx.fillStyle = idx === 0 ? '#ffffff' : (idx === 3 ? '#fde68a' : '#e2e8f0');
+        ctx.font = `${idx === 0 ? '600' : '400'} ${fontSize}px Prompt, sans-serif`;
+        ctx.fillText(line, padding, startY + (lineHeight * idx));
+      });
+    }
+
+    function retakeImage() {
+      document.getElementById('imageData').value = '';
+      document.getElementById('capturedImage').style.display = 'none';
+      document.getElementById('capturedControls').style.display = 'none';
+      openCamera();
+    }
+
+    // ========================================================================
+    // 7. ส่งฟอร์มลงเวลาปฏิบัติงาน (รองรับโหมดปกติ + ออกเหตุ + กะ + เช็กลิสต์รถ)
+    // ========================================================================
+    function showLoading(text) {
+      document.getElementById('loadingText').textContent = text || 'กำลังบันทึกข้อมูล...';
+      document.getElementById('loadingOverlay').style.display = 'flex';
+      document.getElementById('submitButton').disabled = true;
+      document.getElementById('submitLeaveBtn').disabled = true;
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingOverlay').style.display = 'none';
+      document.getElementById('submitButton').disabled = false;
+      document.getElementById('submitLeaveBtn').disabled = false;
+    }
+
+    document.getElementById('attendanceForm').addEventListener('submit', async function(event) {
+      event.preventDefault();
+
+      const name = document.getElementById('staffName').value.trim();
+      const checkType = document.getElementById('checkType').value.trim();
+      const shift = document.getElementById('shiftSelect').value.trim() || 'ปกติ';
+      const missionLocation = document.getElementById('missionLocation').value.trim();
+      const latitude = parseFloat(document.getElementById('latitude').value);
+      const longitude = parseFloat(document.getElementById('longitude').value);
+      const accuracy = parseFloat(document.getElementById('gpsAccuracy').value);
+      const imageData = document.getElementById('imageData').value;
+      const checklistEnabled = document.getElementById('enableChecklistSwitch').checked;
+      const issueNote = document.getElementById('checklistIssueNote').value.trim();
+
+      const isOffSite = (checkType === 'ปฏิบัติงานนอกสถานที่');
+
+      if (!SYSTEM_CONFIG.loaded) {
+        Swal.fire('ระบบยังไม่พร้อม', 'กรุณารอโหลดค่าตั้งค่าระบบให้เสร็จก่อนบันทึก', 'warning');
+        return;
+      }
+      if (!name) {
+        Swal.fire('ข้อมูลไม่ครบถ้วน', 'กรุณาเลือกชื่อ-นามสกุลเจ้าหน้าที่', 'warning');
+        return;
+      }
+      if (!checkType) {
+        Swal.fire('ข้อมูลไม่ครบถ้วน', 'กรุณาเลือกประเภทการลงเวลา', 'warning');
+        return;
+      }
+      if (isOffSite && !missionLocation) {
+        Swal.fire('กรุณาระบุภารกิจ/สถานที่', 'โหมดปฏิบัติงานนอกสถานที่ต้องกรอกชื่อสถานที่หรือภารกิจที่ออกเหตุ', 'warning');
+        document.getElementById('missionLocation').focus();
+        return;
+      }
+      if (isNaN(latitude) || isNaN(longitude)) {
+        Swal.fire('ยังไม่มีพิกัด GPS', 'กรุณากดปุ่มดึงพิกัดก่อนบันทึก', 'warning');
+        return;
+      }
+      if (!imageData) {
+        Swal.fire('ยังไม่มีรูปถ่าย', 'กรุณาเปิดกล้องและถ่ายภาพหลักฐานก่อนบันทึก', 'warning');
+        return;
+      }
+
+      // ตรวจสอบเช็กลิสต์รถ: หากติ๊กรายการใด "ไม่พร้อม" แนะนำให้ระบุอาการชำรุด
+      if (checklistEnabled) {
+        const hasFaulty = Object.values(CHECKLIST_STATE).some((v) => v === false);
+        if (hasFaulty && !issueNote) {
+          Swal.fire('กรุณาระบุอาการชำรุด', 'คุณเลือกสถานะอุปกรณ์/รถกู้ชีพ "ไม่พร้อม" กรุณากรอกหมายเหตุอาการชำรุดสั้นๆ เพื่อแจ้งทีมและผู้บริหาร', 'warning');
+          document.getElementById('checklistIssueNote').focus();
+          return;
+        }
+      }
+
+      // ตรวจสอบรัศมี GPS (ยกเว้นโหมดปฏิบัติงานนอกสถานที่)
+      const distance = calculateDistance(latitude, longitude, SYSTEM_CONFIG.targetLatitude, SYSTEM_CONFIG.targetLongitude);
+      if (!isOffSite && distance > SYSTEM_CONFIG.maxDistance) {
+        Swal.fire(
+          'อยู่นอกเขตพื้นที่ที่อนุญาต',
+          `คุณอยู่ห่างจากจุดลงเวลา ${distance.toFixed(2)} เมตร (กำหนดไม่เกิน ${SYSTEM_CONFIG.maxDistance} เมตร)\nหากกำลังออกเหตุภาคสนาม กรุณาเลือกประเภท "ปฏิบัติงานนอกสถานที่ / ออกเหตุ"`,
+          'error'
+        );
+        return;
+      }
+
+      if (checkType === 'เข้างาน' && latestUserStatus && latestUserStatus.isCheckedIn) {
+        Swal.fire(
+          'พบการเข้างานค้างอยู่',
+          `คุณได้เข้างานไปแล้วเมื่อ ${latestUserStatus.lastTimeDisplay} กรุณาเลือกประเภทเป็น "ออกงาน"`,
+          'warning'
+        );
+        return;
+      }
+
+      showLoading('กำลังตรวจสอบสิทธิ์ อัปโหลดภาพ และแจ้งเตือนกลุ่ม Telegram...');
+
+      try {
+        const result = await runServerFunction('saveAttendance', {
+          name: name,
+          checkType: checkType,
+          shift: shift,
+          missionLocation: isOffSite ? missionLocation : '',
+          latitude: latitude,
+          longitude: longitude,
+          accuracy: isNaN(accuracy) ? null : accuracy,
+          imageBase64: imageData,
+          deviceId: getOrCreateDeviceId(),
+          checklist: {
+            enabled: checklistEnabled,
+            fuel: CHECKLIST_STATE.fuel,
+            oxygen: CHECKLIST_STATE.oxygen,
+            firstAid: CHECKLIST_STATE.firstAid,
+            radio: CHECKLIST_STATE.radio,
+            issueNote: issueNote
+          },
+          note: ''
+        });
+
+        let detailHtml = `
+          <div class="text-start small p-2 bg-light rounded">
+            <div><strong>ผู้ลงเวลา:</strong> ${escapeHtmlClient(result.name)}</div>
+            <div><strong>ประเภท:</strong> ${escapeHtmlClient(result.checkType)} (${escapeHtmlClient(result.shift)})</div>
+            <div><strong>สถานะ:</strong> <span class="fw-semibold text-primary">${escapeHtmlClient(result.statusLabel)}</span></div>
+            <div><strong>วันที่:</strong> ${escapeHtmlClient(result.dateDisplay)}</div>
+            <div><strong>เวลา:</strong> ${escapeHtmlClient(result.timestamp)} น.</div>
+        `;
+        if (result.checkType === 'ออกงาน') {
+          detailHtml += `
+            <div><strong>เข้างานเมื่อ:</strong> ${escapeHtmlClient(result.checkInTime)} น.</div>
+            <div class="mt-1 text-success"><strong>ระยะเวลาปฏิบัติงานรวม:</strong> ${escapeHtmlClient(result.workTime)}</div>
+          `;
+        }
+        if (result.missionLocation) {
+          detailHtml += `<div><strong>ภารกิจ/สถานที่:</strong> ${escapeHtmlClient(result.missionLocation)}</div>`;
+        }
+        if (result.checklistSummary) {
+          detailHtml += `<div><strong>เช็กรถกู้ชีพ:</strong> ${escapeHtmlClient(result.checklistSummary)}</div>`;
+        }
+        detailHtml += `</div>`;
+
+        await Swal.fire({
+          icon: 'success',
+          title: result.message || 'บันทึกข้อมูลสำเร็จ',
+          html: detailHtml,
+          confirmButtonText: 'ตกลง'
+        });
+
+        resetAttendanceFormUI();
+      } catch (error) {
+        Swal.fire('ไม่สามารถบันทึกได้', error.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'error');
+      } finally {
+        hideLoading();
+      }
+    });
+
+    function resetAttendanceFormUI() {
+      stopCameraStreamOnly();
+      document.getElementById('attendanceForm').reset();
+      populateShiftSelect(SYSTEM_CONFIG.shifts);
+      resetChecklistUI();
+      document.getElementById('offSiteSection').style.display = 'none';
+      document.getElementById('latitude').value = '';
+      document.getElementById('longitude').value = '';
+      document.getElementById('gpsAccuracy').value = '';
+      document.getElementById('yourLocation').value = '';
+      document.getElementById('distanceDisplay').value = '';
+      document.getElementById('imageData').value = '';
+      document.getElementById('locationStatus').style.display = 'none';
+      document.getElementById('accuracyWarning').style.display = 'none';
+      document.getElementById('userStatusBanner').style.display = 'none';
+      document.getElementById('cameraPreview').style.display = 'none';
+      document.getElementById('capturedImage').style.display = 'none';
+      document.getElementById('liveCameraControls').style.display = 'none';
+      document.getElementById('capturedControls').style.display = 'none';
+      document.getElementById('btnOpenCamera').style.display = 'block';
+      latestUserStatus = null;
+      updateLocationButtonLabel();
+    }
+
+    // ========================================================================
+    // 8. ระบบแจ้งลา / ขอแลกเวร (Leave & Shift Swap Request)
+    // ========================================================================
+    function handleLeaveTypeChange() {
+      const type = document.getElementById('leaveType').value;
+      const isSwap = (type === 'ขอแลกเวร');
+      document.getElementById('substituteSection').style.display = isSwap ? 'block' : 'none';
+      if (!isSwap) {
+        document.getElementById('substituteName').value = '';
+      }
+    }
+
+    document.getElementById('leaveForm').addEventListener('submit', async function(event) {
+      event.preventDefault();
+
+      const name = document.getElementById('leaveStaffName').value.trim();
+      const leaveDate = document.getElementById('leaveDate').value.trim();
+      const leaveType = document.getElementById('leaveType').value.trim();
+      const substituteName = document.getElementById('substituteName').value.trim();
+      const reason = document.getElementById('leaveReason').value.trim();
+
+      if (!name) {
+        Swal.fire('ข้อมูลไม่ครบถ้วน', 'กรุณาเลือกชื่อ-นามสกุลผู้แจ้ง', 'warning');
+        return;
+      }
+      if (!leaveDate) {
+        Swal.fire('ข้อมูลไม่ครบถ้วน', 'กรุณาเลือกวันที่ลา / ขอแลกเวร', 'warning');
+        return;
+      }
+      if (!leaveType) {
+        Swal.fire('ข้อมูลไม่ครบถ้วน', 'กรุณาเลือกประเภทคำขอ (ลาป่วย / ลากิจ / ขอแลกเวร)', 'warning');
+        return;
+      }
+      if (leaveType === 'ขอแลกเวร') {
+        if (!substituteName) {
+          Swal.fire('ข้อมูลไม่ครบถ้วน', 'กรุณาเลือกชื่อเจ้าหน้าที่ผู้เข้าเวรแทน', 'warning');
+          return;
+        }
+        if (substituteName === name) {
+          Swal.fire('ข้อมูลไม่ถูกต้อง', 'ไม่สามารถเลือกชื่อตนเองเป็นผู้เข้าเวรแทนได้', 'warning');
+          return;
+        }
+      }
+      if (!reason) {
+        Swal.fire('ข้อมูลไม่ครบถ้วน', 'กรุณาระบุเหตุผล / รายละเอียด', 'warning');
+        return;
+      }
+
+      showLoading('กำลังบันทึกคำขอและแจ้งเตือนผู้บริหาร...');
+
+      try {
+        const res = await runServerFunction('submitLeaveRequest', {
+          name: name,
+          leaveDate: leaveDate,
+          leaveType: leaveType,
+          substituteName: substituteName,
+          reason: reason
+        });
+
+        await Swal.fire({
+          icon: 'success',
+          title: 'ส่งคำขอเรียบร้อยแล้ว',
+          html: `
+            <div class="text-start small p-2 bg-light rounded">
+              <div><strong>รหัสคำขอ:</strong> <code>${escapeHtmlClient(res.requestId)}</code></div>
+              <div><strong>ประเภท:</strong> ${escapeHtmlClient(res.leaveType)}</div>
+              <div><strong>วันที่:</strong> ${escapeHtmlClient(res.thaiDateDisplay)}</div>
+              ${res.substituteName ? `<div><strong>ผู้เข้าเวรแทน:</strong> ${escapeHtmlClient(res.substituteName)}</div>` : ''}
+              <div><strong>สถานะ:</strong> <span class="badge bg-warning text-dark">${escapeHtmlClient(res.status)}</span></div>
+            </div>
+          `,
+          confirmButtonText: 'ตกลง'
+        });
+
+        document.getElementById('leaveType').value = '';
+        document.getElementById('substituteName').value = '';
+        document.getElementById('substituteSection').style.display = 'none';
+        document.getElementById('leaveReason').value = '';
+        loadUserLeaveHistory();
+      } catch (error) {
+        Swal.fire('ส่งคำขอไม่สำเร็จ', error.message || 'เกิดข้อผิดพลาดในการบันทึกคำขอ', 'error');
+      } finally {
+        hideLoading();
+      }
+    });
+
+    async function loadUserLeaveHistory() {
+      const name = document.getElementById('leaveStaffName').value.trim();
+      const box = document.getElementById('userLeaveHistory');
+
+      if (!name) {
+        box.innerHTML = '<div class="text-muted text-center py-2">เลือกชื่อ-นามสกุลเพื่อดูประวัติคำขอแจ้งลา / แลกเวร</div>';
+        return;
+      }
+
+      box.innerHTML = '<div class="text-center py-2 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดประวัติ...</div>';
+
+      try {
+        const list = await runServerFunction('getUserLeaveRequests', name);
+        if (!list || list.length === 0) {
+          box.innerHTML = '<div class="text-muted text-center py-2">ยังไม่มีประวัติคำขอแจ้งลา / แลกเวร</div>';
+          return;
+        }
+
+        box.innerHTML = list.map((item) => {
+          let badgeClass = 'bg-warning text-dark';
+          if (item.status === 'อนุมัติ') badgeClass = 'bg-success';
+          else if (item.status === 'ไม่อนุมัติ') badgeClass = 'bg-danger';
+
+          return `
+            <div class="leave-item text-start">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-semibold text-primary">${escapeHtmlClient(item.leaveType)} — ${escapeHtmlClient(item.thaiDate)}</span>
+                <span class="badge ${badgeClass}">${escapeHtmlClient(item.status)}</span>
+              </div>
+              ${item.substituteName ? `<div class="small text-success">ผู้เข้าเวรแทน: ${escapeHtmlClient(item.substituteName)}</div>` : ''}
+              <div class="small text-muted">${escapeHtmlClient(item.reason)}</div>
+              <div class="text-end text-muted" style="font-size:0.7rem;">${escapeHtmlClient(item.requestId)}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        box.innerHTML = '<div class="text-danger text-center py-2">ไม่สามารถโหลดประวัติได้</div>';
+      }
+    }
+
+    function escapeHtmlClient(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

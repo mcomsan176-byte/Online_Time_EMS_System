@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายงานเอกสารราชการประจำเดือน | หน่วยกู้ชีพ อบต.พลับพลาไชย</title>
+
+  <!-- Bootstrap 5.3, Icons, Prompt & Sarabun Fonts, SweetAlert2 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    :root {
+      --ems-primary: #0d47a1;
+      --ems-bg: #f1f5f9;
+    }
+
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: var(--ems-bg);
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* PIN Lock Screen */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, #0d47a1 0%, #0f172a 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Top Bar */
+    .navbar-ems {
+      background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 4px 14px rgba(13, 71, 161, 0.2);
+    }
+    .nav-pill-link {
+      color: rgba(255, 255, 255, 0.88);
+      text-decoration: none;
+      font-size: 0.84rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transition: all 0.2s;
+    }
+    .nav-pill-link:hover, .nav-pill-link.active {
+      background: #fff;
+      color: var(--ems-primary);
+      font-weight: 600;
+    }
+
+    .panel-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+    }
+
+    /* Official A4 Paper Layout (ใช้ฟอนต์ Sarabun มาตรฐานเอกสารราชการไทย) */
+    .official-paper {
+      font-family: 'Sarabun', 'Prompt', sans-serif;
+      background: #ffffff;
+      color: #000000;
+      border-radius: 12px;
+      padding: 28px 30px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+      margin-bottom: 20px;
+    }
+    .official-header {
+      text-align: center;
+      border-bottom: 2px solid #000;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .official-logo {
+      max-height: 68px;
+      margin-bottom: 6px;
+    }
+    .official-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .official-subtitle {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 2px 0;
+    }
+    .official-meta {
+      font-size: 0.92rem;
+      color: #334155;
+    }
+
+    .official-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .official-table th,
+    .official-table td {
+      border: 1px solid #334155;
+      padding: 6px 8px;
+    }
+    .official-table thead th {
+      background: #e2e8f0;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .official-table tfoot td {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    .signature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 38px;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    .sig-block {
+      font-size: 0.95rem;
+      line-height: 1.8;
+    }
+    .sig-line {
+      margin-top: 36px;
+      margin-bottom: 4px;
+    }
+
+    .loading-bar {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      color: #fff;
+    }
+
+    /* ========================================================================
+       Print-Ready A4 CSS (พิมพ์เอกสารราชการ PDF สะอาด คมชัด ไม่มีส่วนควบคุม)
+       ======================================================================== */
+    @page {
+      size: A4 landscape;
+      margin: 12mm;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      main.container-fluid {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .official-paper {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .official-table {
+        font-size: 11pt !important;
+      }
+      .official-table thead {
+        display: table-header-group;
+      }
+      .official-table tr {
+        page-break-inside: avoid;
+      }
+      .signature-grid {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div class="loading-bar no-print" id="loadingOverlay">
+    <div class="spinner-border text-light mb-2" style="width:3rem;height:3rem;"></div>
+    <div id="loadingMessage">กำลังจัดทำรายงานประจำเดือน...</div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 1. หน้ายืนยันตัวตน (PIN Login)                                          -->
+  <!-- ====================================================================== -->
+  <div id="loginScreen" class="login-wrapper no-print">
+    <div class="login-card text-center">
+      <div class="mb-3">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary" style="width:68px;height:68px;font-size:2rem;">
+          <i class="bi bi-file-earmark-text-fill"></i>
+        </div>
+      </div>
+      <h4 class="fw-bold text-primary mb-1">รายงานเอกสารราชการ</h4>
+      <p class="text-muted small mb-4">หน่วยกู้ชีพ อบต.พลับพลาไชย<br>กรุณากรอกรหัส PIN ผู้บริหารเพื่อออกรายงานและส่งออกข้อมูล</p>
+
+      <form id="pinLoginForm">
+        <div class="mb-3">
+          <input type="password" inputmode="numeric" class="form-control form-control-lg text-center fw-bold" id="pinInput" placeholder="กรอกรหัส PIN" autocomplete="off" required style="letter-spacing:4px;">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold mb-3">
+          <i class="bi bi-box-arrow-in-right me-1"></i>เข้าสู่หน้ารายงาน
+        </button>
+      </form>
+
+      <a href="<?= scriptUrl ?>?page=form" target="_top" class="btn btn-link btn-sm text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i>กลับหน้าลงเวลาปฏิบัติงาน
+      </a>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 2. เนื้อหาหลักหน้ารายงานและการดูแลรักษาระบบ                             -->
+  <!-- ====================================================================== -->
+  <div id="reportApp" style="display:none;">
+    <header class="navbar-ems mb-3 no-print">
+      <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <div class="fw-bold fs-5"><i class="bi bi-file-earmark-bar-graph-fill me-2"></i>รายงานเอกสารราชการ & บำรุงรักษาระบบ</div>
+          <div class="small opacity-75" id="agencyNavbarSub">หน่วยกู้ชีพ อบต.พลับพลาไชย</div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a href="<?= scriptUrl ?>?page=form" target="_top" class="nav-pill-link"><i class="bi bi-clock me-1"></i>ลงเวลา</a>
+          <a href="<?= scriptUrl ?>?page=dashboard" target="_top" class="nav-pill-link"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+          <a href="<?= scriptUrl ?>?page=admin" target="_top" class="nav-pill-link"><i class="bi bi-gear me-1"></i>ผู้ดูแลระบบ</a>
+          <a href="<?= scriptUrl ?>?page=report" target="_top" class="nav-pill-link active"><i class="bi bi-file-earmark-bar-graph me-1"></i>รายงาน</a>
+          <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="logoutAdmin()">
+            <i class="bi bi-box-arrow-right me-1"></i>ออก
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container-fluid px-3 px-md-4 pb-5">
+      <!-- แถบเลือกเดือน / ปี พ.ศ. / ปุ่มส่งออก (ซ่อนตอนพิมพ์) -->
+      <div class="panel-card no-print">
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1 text-muted">เดือน</label>
+            <select class="form-select form-select-sm" id="monthSelect" onchange="loadMonthlyReport()"></select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1 text-muted">ปี พ.ศ.</label>
+            <select class="form-select form-select-sm" id="yearSelect" onchange="loadMonthlyReport()"></select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1 text-muted">ชุดปฏิบัติการ</label>
+            <select class="form-select form-select-sm" id="teamFilterSelect" onchange="renderReportTable()">
+              <option value="">ทุกชุดปฏิบัติการ</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <button type="button" class="btn btn-primary btn-sm w-100" onclick="loadMonthlyReport()">
+              <i class="bi bi-arrow-clockwise me-1"></i>โหลดรายงาน
+            </button>
+          </div>
+          <div class="col-12 col-md-4 d-flex flex-wrap gap-2 justify-content-md-end">
+            <button type="button" class="btn btn-dark btn-sm fw-medium" onclick="window.print()">
+              <i class="bi bi-printer-fill me-1"></i>พิมพ์ A4 / PDF
+            </button>
+            <button type="button" class="btn btn-success btn-sm fw-medium" onclick="exportSummaryCsv()">
+              <i class="bi bi-file-earmark-excel-fill me-1"></i>Export สรุป CSV
+            </button>
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="exportRawLogsCsv()">
+              <i class="bi bi-list-ul me-1"></i>CSV รายครั้ง
+            </button>
+          </div>
+        </div>
+
+        <!-- ตั้งค่าชื่อผู้ลงนามในเอกสาร (บันทึกอัตโนมัติใน localStorage) -->
+        <div class="mt-3 pt-3 border-top">
+          <div class="small fw-semibold text-secondary mb-2"><i class="bi bi-pen me-1"></i>กำหนดชื่อ-ตำแหน่งผู้ลงนามบนหัวท้ายกระดาษ (A4 PDF)</div>
+          <div class="row g-2">
+            <div class="col-12 col-md-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">ผู้จัดทำ</span>
+                <input type="text" class="form-control" id="sigPrepName" placeholder="ชื่อผู้จัดทำรายงาน" oninput="syncSignatures()">
+                <input type="text" class="form-control" id="sigPrepTitle" placeholder="ตำแหน่ง" oninput="syncSignatures()">
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">ผู้ตรวจสอบ</span>
+                <input type="text" class="form-control" id="sigCheckName" placeholder="ชื่อผู้ตรวจสอบ" oninput="syncSignatures()">
+                <input type="text" class="form-control" id="sigCheckTitle" placeholder="ตำแหน่ง" oninput="syncSignatures()">
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">ผู้อนุมัติ</span>
+                <input type="text" class="form-control" id="sigApproveName" placeholder="ชื่อผู้อนุมัติ" oninput="syncSignatures()">
+                <input type="text" class="form-control" id="sigApproveTitle" placeholder="ตำแหน่ง" oninput="syncSignatures()">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- พื้นที่เอกสารราชการพร้อมพิมพ์ (Print-Ready A4 Official Report)          -->
+      <!-- ================================================================== -->
+      <article class="official-paper" id="officialPrintArea">
+        <div class="official-header">
+          <img
+            src="https://img2.pic.in.th/pic/3e8446fc07282ca7d.jpg"
+            alt="โลโก้หน่วยงาน"
+            class="official-logo"
+            onerror="this.style.display='none';"
+          >
+          <h1 class="official-title">รายงานสรุปการปฏิบัติงานประจำเดือน</h1>
+          <div class="official-subtitle" id="docAgencyTitle">หน่วยกู้ชีพ อบต.พลับพลาไชย</div>
+          <div class="official-subtitle" id="docPeriodTitle">ประจำเดือน - พ.ศ. -</div>
+          <div class="official-meta" id="docMetaInfo">พิมพ์รายงานเมื่อ: -</div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="official-table">
+            <thead>
+              <tr>
+                <th style="width:42px;">ลำดับ</th>
+                <th>ชื่อ-นามสกุล</th>
+                <th>ตำแหน่ง / ชุดปฏิบัติการ</th>
+                <th style="width:72px;">จำนวนเวร<br>(ครั้ง)</th>
+                <th style="width:72px;">มาปฏิบัติงาน<br>(วัน)</th>
+                <th style="width:125px;">ชั่วโมงทำงานรวม<br>(ชม. นาที)</th>
+                <th style="width:72px;">ตรงเวลา<br>(ครั้ง)</th>
+                <th style="width:65px;">มาสาย<br>(ครั้ง)</th>
+                <th style="width:65px;">OT<br>(ครั้ง)</th>
+                <th style="width:72px;">ลา/แลกเวร<br>(วัน)</th>
+                <th style="width:72px;">ไม่พบข้อมูล<br>(วัน)</th>
+                <th style="width:70px;">ลืมออก<br>(ครั้ง)</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody">
+              <tr><td colspan="12" class="text-center py-4">กำลังโหลดข้อมูลรายงาน...</td></tr>
+            </tbody>
+            <tfoot id="reportTableFoot"></tfoot>
+          </table>
+        </div>
+
+        <div class="mt-2" style="font-size:0.85rem;color:#334155;">
+          <strong>หมายเหตุ:</strong> ข้อมูลประมวลผลจากระบบลงเวลาปฏิบัติงานออนไลน์ (GPS + ภาพถ่ายหลักฐาน)
+          <span id="docEvaluatedNote"></span>
+        </div>
+
+        <!-- ช่องลงนามเอกสารราชการ 3 ตำแหน่ง -->
+        <div class="signature-grid">
+          <div class="sig-block">
+            <div class="sig-line">ลงชื่อ..................................................ผู้จัดทำรายงาน</div>
+            <div>(<span id="printPrepName">................................................</span>)</div>
+            <div>ตำแหน่ง <span id="printPrepTitle">นักป้องกันและบรรเทาสาธารณภัย</span></div>
+            <div>วันที่ ........../........../..........</div>
+          </div>
+          <div class="sig-block">
+            <div class="sig-line">ลงชื่อ..................................................ผู้ตรวจสอบ</div>
+            <div>(<span id="printCheckName">................................................</span>)</div>
+            <div>ตำแหน่ง <span id="printCheckTitle">หัวหน้าสำนักปลัด / หัวหน้างาน</span></div>
+            <div>วันที่ ........../........../..........</div>
+          </div>
+          <div class="sig-block">
+            <div class="sig-line">ลงชื่อ..................................................ผู้อนุมัติ</div>
+            <div>(<span id="printApproveName">................................................</span>)</div>
+            <div>ตำแหน่ง <span id="printApproveTitle">ปลัด / นายก อบต.พลับพลาไชย</span></div>
+            <div>วันที่ ........../........../..........</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ================================================================== -->
+      <!-- ส่วนการดูแลรักษาระบบระยะยาว (Data Retention & Yearly Archive)         -->
+      <!-- ================================================================== -->
+      <section class="panel-card no-print">
+        <h5 class="fw-bold text-primary mb-1"><i class="bi bi-hdd-stack-fill me-2"></i>การดูแลรักษาระบบระยะยาว (Data Retention & Yearly Archive)</h5>
+        <p class="small text-muted mb-3">
+          ระบบมี Trigger ล้างภาพถ่ายเก่าอัตโนมัติทุกวันที่ 1 ของเดือน (เวลา 02:00 น.) และผู้ดูแลระบบสามารถสั่งดำเนินการด้วยตนเองได้จากส่วนนี้
+        </p>
+
+        <div class="row g-3">
+          <!-- ลบภาพถ่ายเก่าบน Drive -->
+          <div class="col-12 col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-light">
+              <div class="fw-semibold text-dark mb-1"><i class="bi bi-trash3-fill text-warning me-1"></i>ล้างภาพถ่ายหลักฐานที่เก่าเกินกำหนด (Google Drive)</div>
+              <p class="small text-muted mb-3">
+                ย้ายไฟล์ภาพถ่ายที่มีอายุเกิน <strong id="retentionDaysDisplay">180</strong> วัน ลงถังขยะ Google Drive อัตโนมัติ เพื่อป้องกันพื้นที่เต็ม (กู้คืนจากถังขยะได้ภายใน 30 วัน)
+              </p>
+              <button type="button" class="btn btn-warning btn-sm fw-semibold" onclick="runDriveCleanupNow()">
+                <i class="bi bi-trash3-fill me-1"></i>ล้างภาพถ่ายเก่าตอนนี้
+              </button>
+            </div>
+          </div>
+
+          <!-- แยกเก็บข้อมูลรายปีงบประมาณ -->
+          <div class="col-12 col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-light">
+              <div class="fw-semibold text-dark mb-1"><i class="bi bi-archive-fill text-primary me-1"></i>แยกเก็บข้อมูลรายปีงบประมาณ (Yearly Archive)</div>
+              <p class="small text-muted mb-2">
+                ย้ายข้อมูลลงเวลาของปีงบประมาณที่เลือก (1 ต.ค. – 30 ก.ย.) ไปยังชีตสำรอง <code>archive_FYxxxx</code> เพื่อให้ <code>data_check</code> ทำงานได้รวดเร็ว (หน้ารายงานยังดึงดูย้อนหลังได้ตามปกติ)
+              </p>
+              <div class="d-flex gap-2 align-items-center">
+                <select class="form-select form-select-sm" id="archiveFySelect" style="width:170px;"></select>
+                <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="runFiscalArchiveNow()">
+                  <i class="bi bi-box-seam me-1"></i>แยกเก็บข้อมูลปีงบประมาณ
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PIN_STORAGE_KEY = 'ems_admin_pin_session';
+    const ADMIN_NAME_KEY = 'ems_admin_name_session';
+    const SIG_STORAGE_KEY = 'ems_official_signatures';
+
+    const THAI_MONTHS = [
+      'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน',
+      'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม',
+      'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    ];
+
+    let currentPin = '';
+    let reportDataCache = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      initPeriodSelectors();
+      loadSavedSignatures();
+
+      const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY);
+      if (savedPin) {
+        authenticatePin(savedPin, true);
+      }
+
+      document.getElementById('pinLoginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const pin = document.getElementById('pinInput').value.trim();
+        if (!pin) return;
+        authenticatePin(pin, false);
+      });
+    });
+
+    function initPeriodSelectors() {
+      const now = new Date();
+      const currentThaiYear = now.getFullYear() + 543;
+      const currentMonth = now.getMonth() + 1;
+
+      const mSel = document.getElementById('monthSelect');
+      mSel.innerHTML = THAI_MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+      mSel.value = String(currentMonth);
+
+      const ySel = document.getElementById('yearSelect');
+      let yHtml = '';
+      for (let y = currentThaiYear; y >= currentThaiYear - 4; y--) {
+        yHtml += `<option value="${y}">พ.ศ. ${y}</option>`;
+      }
+      ySel.innerHTML = yHtml;
+      ySel.value = String(currentThaiYear);
+
+      // ตัวเลือกปีงบประมาณสำหรับ Yearly Archive (ค่าเริ่มต้นคือปีงบประมาณก่อนหน้า)
+      const currentFy = (currentMonth >= 10) ? (currentThaiYear + 1) : currentThaiYear;
+      const fySel = document.getElementById('archiveFySelect');
+      let fyHtml = '';
+      for (let fy = currentFy - 1; fy >= currentFy - 4; fy--) {
+        fyHtml += `<option value="${fy}">ปีงบประมาณ ${fy}</option>`;
+      }
+      fySel.innerHTML = fyHtml;
+    }
+
+    function runServer(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(new Error(err && err.message ? err.message : String(err))))
+          [fnName](...args);
+      });
+    }
+
+    function showLoading(msg) {
+      document.getElementById('loadingMessage').textContent = msg || 'กำลังประมวลผล...';
+      document.getElementById('loadingOverlay').style.display = 'flex';
+    }
+    function hideLoading() {
+      document.getElementById('loadingOverlay').style.display = 'none';
+    }
+
+    async function authenticatePin(pin, silent) {
+      if (!silent) showLoading('กำลังตรวจสอบรหัส PIN...');
+      try {
+        const res = await runServer('verifyAdminPin', pin);
+        if (res && res.valid) {
+          currentPin = pin;
+          sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+          document.getElementById('loginScreen').style.display = 'none';
+          document.getElementById('reportApp').style.display = 'block';
+          await loadMonthlyReport();
+        } else {
+          sessionStorage.removeItem(PIN_STORAGE_KEY);
+          if (!silent) Swal.fire('รหัส PIN ไม่ถูกต้อง', 'กรุณาลองใหม่อีกครั้ง', 'error');
+        }
+      } catch (err) {
+        if (!silent) Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      currentPin = '';
+      document.getElementById('pinInput').value = '';
+      document.getElementById('reportApp').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    // ========================================================================
+    // โหลดและแสดงผลรายงานประจำเดือน
+    // ========================================================================
+    async function loadMonthlyReport() {
+      const year = parseInt(document.getElementById('yearSelect').value, 10);
+      const month = parseInt(document.getElementById('monthSelect').value, 10);
+
+      showLoading(`กำลังจัดทำรายงานเดือน${THAI_MONTHS[month - 1]} พ.ศ. ${year}...`);
+      try {
+        const data = await runServer('getMonthlyOfficialReport', currentPin, year, month);
+        reportDataCache = data;
+
+        document.getElementById('agencyNavbarSub').textContent = data.meta.agencyName;
+        document.getElementById('docAgencyTitle').textContent = data.meta.agencyName;
+        document.getElementById('docPeriodTitle').textContent = `ประจำเดือน ${data.meta.monthName} พ.ศ. ${data.meta.buddhistYear}`;
+        document.getElementById('docMetaInfo').textContent = `ช่วงวันที่ ${data.meta.startStr} ถึง ${data.meta.endStr} | พิมพ์รายงานเมื่อ: ${data.meta.generatedAtThai}`;
+        document.getElementById('docEvaluatedNote').textContent = `(ประเมินจำนวนวันในช่วงรายงาน ${data.meta.evaluatedDays} วัน จากทั้งหมด ${data.meta.daysInMonth} วัน)`;
+        document.getElementById('retentionDaysDisplay').textContent = data.meta.imageRetentionDays || 180;
+
+        // อัปเดตตัวเลือกกรองชุดปฏิบัติการ
+        const teamSel = document.getElementById('teamFilterSelect');
+        const prevTeam = teamSel.value;
+        teamSel.innerHTML = '<option value="">ทุกชุดปฏิบัติการ</option>' +
+          (data.meta.teams || []).map((t) => `<option value="${escAttr(t)}">${esc(t)}</option>`).join('');
+        if (prevTeam && (data.meta.teams || []).includes(prevTeam)) {
+          teamSel.value = prevTeam;
+        }
+
+        renderReportTable();
+      } catch (err) {
+        Swal.fire('โหลดรายงานไม่สำเร็จ', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function getFilteredRows() {
+      if (!reportDataCache || !Array.isArray(reportDataCache.rows)) return [];
+      const team = document.getElementById('teamFilterSelect').value;
+      if (!team) return reportDataCache.rows;
+      return reportDataCache.rows.filter((r) => r.team === team);
+    }
+
+    function renderReportTable() {
+      const tbody = document.getElementById('reportTableBody');
+      const tfoot = document.getElementById('reportTableFoot');
+      const rows = getFilteredRows();
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" class="text-center py-4 text-muted">ไม่พบข้อมูลเจ้าหน้าที่ในเดือนที่เลือก</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr>
+          <td class="text-center">${idx + 1}</td>
+          <td class="fw-semibold">${esc(r.name)}</td>
+          <td>${esc(r.position)}${r.team && r.team !== '-' ? ` / ${esc(r.team)}` : ''}</td>
+          <td class="text-center">${r.shiftsWorked}${r.offSiteCount > 0 ? `<div style="font-size:0.75rem;">(นอกฯ ${r.offSiteCount})</div>` : ''}</td>
+          <td class="text-center">${r.workDays}</td>
+          <td class="text-center fw-semibold">${esc(r.totalHoursDisplay)}</td>
+          <td class="text-center">${r.onTimeCount}</td>
+          <td class="text-center ${r.lateCount > 0 ? 'text-danger fw-bold' : ''}">${r.lateCount}</td>
+          <td class="text-center">${r.otCount}</td>
+          <td class="text-center">${r.leaveCount}</td>
+          <td class="text-center">${r.absentDays}</td>
+          <td class="text-center ${r.forgotCheckoutCount > 0 ? 'text-danger fw-bold' : ''}">${r.forgotCheckoutCount}</td>
+        </tr>
+      `).join('');
+
+      // คำนวณแถวรวมยอดตามตัวกรองปัจจุบัน
+      const sum = rows.reduce((a, r) => {
+        a.shiftsWorked += r.shiftsWorked;
+        a.workDays += r.workDays;
+        a.totalMinutes += r.totalMinutes;
+        a.onTimeCount += r.onTimeCount;
+        a.lateCount += r.lateCount;
+        a.otCount += r.otCount;
+        a.leaveCount += r.leaveCount;
+        a.absentDays += r.absentDays;
+        a.forgotCheckoutCount += r.forgotCheckoutCount;
+        return a;
+      }, { shiftsWorked: 0, workDays: 0, totalMinutes: 0, onTimeCount: 0, lateCount: 0, otCount: 0, leaveCount: 0, absentDays: 0, forgotCheckoutCount: 0 });
+
+      const totalH = Math.floor(sum.totalMinutes / 60);
+      const totalM = sum.totalMinutes % 60;
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="3" class="text-end">รวมทั้งสิ้น (${rows.length} นาย)</td>
+          <td class="text-center">${sum.shiftsWorked}</td>
+          <td class="text-center">${sum.workDays}</td>
+          <td class="text-center">${totalH} ชม. ${totalM} นาที</td>
+          <td class="text-center">${sum.onTimeCount}</td>
+          <td class="text-center">${sum.lateCount}</td>
+          <td class="text-center">${sum.otCount}</td>
+          <td class="text-center">${sum.leaveCount}</td>
+          <td class="text-center">${sum.absentDays}</td>
+          <td class="text-center">${sum.forgotCheckoutCount}</td>
+        </tr>
+      `;
+    }
+
+    // ========================================================================
+    // ตั้งค่าช่องลงนาม (บันทึกใน localStorage)
+    // ========================================================================
+    function loadSavedSignatures() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SIG_STORAGE_KEY) || '{}');
+        document.getElementById('sigPrepName').value = saved.prepName || '';
+        document.getElementById('sigPrepTitle').value = saved.prepTitle || 'นักป้องกันและบรรเทาสาธารณภัย';
+        document.getElementById('sigCheckName').value = saved.checkName || '';
+        document.getElementById('sigCheckTitle').value = saved.checkTitle || 'หัวหน้าสำนักปลัด';
+        document.getElementById('sigApproveName').value = saved.approveName || '';
+        document.getElementById('sigApproveTitle').value = saved.approveTitle || 'นายก อบต.พลับพลาไชย';
+        syncSignatures();
+      } catch (e) {}
+    }
+
+    function syncSignatures() {
+      const data = {
+        prepName: document.getElementById('sigPrepName').value.trim(),
+        prepTitle: document.getElementById('sigPrepTitle').value.trim(),
+        checkName: document.getElementById('sigCheckName').value.trim(),
+        checkTitle: document.getElementById('sigCheckTitle').value.trim(),
+        approveName: document.getElementById('sigApproveName').value.trim(),
+        approveTitle: document.getElementById('sigApproveTitle').value.trim()
+      };
+      const dots = '................................................';
+      document.getElementById('printPrepName').textContent = data.prepName || dots;
+      document.getElementById('printPrepTitle').textContent = data.prepTitle || '........................................';
+      document.getElementById('printCheckName').textContent = data.checkName || dots;
+      document.getElementById('printCheckTitle').textContent = data.checkTitle || '........................................';
+      document.getElementById('printApproveName').textContent = data.approveName || dots;
+      document.getElementById('printApproveTitle').textContent = data.approveTitle || '........................................';
+
+      try {
+        localStorage.setItem(SIG_STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    // ========================================================================
+    // ส่งออก CSV / Excel (UTF-8 BOM รองรับภาษาไทย 100%)
+    // ========================================================================
+    function csvEscape(val) {
+      const str = String(val === null || val === undefined ? '' : val);
+      if (/[",\r\n]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function downloadUtf8BomCsv(filename, headerRow, dataRows) {
+      const lines = [headerRow.map(csvEscape).join(',')];
+      dataRows.forEach((row) => {
+        lines.push(row.map(csvEscape).join(','));
+      });
+      // เติม \uFEFF (UTF-8 BOM) เพื่อให้ Microsoft Excel เปิดภาษาไทยได้ถูกต้องทันที
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSummaryCsv() {
+      if (!reportDataCache) return;
+      const rows = getFilteredRows();
+      const headers = [
+        'ลำดับ', 'ชื่อ-นามสกุล', 'ตำแหน่ง', 'ชุดปฏิบัติการ',
+        'จำนวนเวร(ครั้ง)', 'ออกนอกสถานที่(ครั้ง)', 'มาปฏิบัติงาน(วัน)',
+        'ชั่วโมงทำงานรวม', 'ชั่วโมงทำงาน(ทศนิยม)',
+        'ตรงเวลา(ครั้ง)', 'มาสาย(ครั้ง)', 'ล่วงเวลาOT(ครั้ง)',
+        'ลา/แลกเวร(วัน)', 'ไม่พบข้อมูล(วัน)', 'ลืมลงเวลาออก(ครั้ง)'
+      ];
+      const body = rows.map((r, i) => [
+        i + 1, r.name, r.position, r.team,
+        r.shiftsWorked, r.offSiteCount, r.workDays,
+        r.totalHoursDisplay, r.totalHoursDecimal,
+        r.onTimeCount, r.lateCount, r.otCount,
+        r.leaveCount, r.absentDays, r.forgotCheckoutCount
+      ]);
+      const filename = `รายงานสรุปปฏิบัติงาน_${reportDataCache.meta.monthName}_${reportDataCache.meta.buddhistYear}.csv`;
+      downloadUtf8BomCsv(filename, headers, body);
+    }
+
+    function exportRawLogsCsv() {
+      if (!reportDataCache) return;
+      const logs = reportDataCache.rawLogs || [];
+      if (logs.length === 0) {
+        Swal.fire('ไม่มีข้อมูล', 'ไม่พบบันทึกการลงเวลาในเดือนที่เลือก', 'info');
+        return;
+      }
+      const headers = [
+        'วันที่', 'เวลา', 'ชื่อ-นามสกุล', 'ประเภท', 'กะ/เวร',
+        'ระยะห่าง(เมตร)', 'สถานะ', 'ระยะเวลาทำงาน', 'หมายเหตุ/เช็กลิสต์รถ'
+      ];
+      const body = logs.map((l) => [
+        l.dateDisplay, l.timeDisplay, l.name, l.checkType, l.shift,
+        Number(l.distance || 0).toFixed(2), l.status, l.workDuration, l.noteChecklist
+      ]);
+      const filename = `รายละเอียดลงเวลา_${reportDataCache.meta.monthName}_${reportDataCache.meta.buddhistYear}.csv`;
+      downloadUtf8BomCsv(filename, headers, body);
+    }
+
+    // ========================================================================
+    // เครื่องมือบำรุงรักษาระบบ (Drive Auto-Cleanup & Yearly Archive)
+    // ========================================================================
+    async function runDriveCleanupNow() {
+      const days = document.getElementById('retentionDaysDisplay').textContent || '180';
+      const confirmRes = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันล้างภาพถ่ายเก่าบน Google Drive?',
+        html: `ระบบจะย้ายภาพถ่ายหลักฐานที่มีอายุเกิน <strong>${esc(days)} วัน</strong> ลงถังขยะ Google Drive และลบโฟลเดอร์เดือนที่ว่างเปล่า`,
+        showCancelButton: true,
+        confirmButtonText: 'ดำเนินการเลย',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!confirmRes.isConfirmed) return;
+
+      const adminName = sessionStorage.getItem(ADMIN_NAME_KEY) || 'ผู้บริหาร';
+      showLoading('กำลังตรวจสอบและล้างภาพถ่ายเก่าบน Google Drive...');
+      try {
+        const res = await runServer('adminRunDriveCleanup', currentPin, adminName);
+        Swal.fire('ดำเนินการเรียบร้อย', res.message, 'success');
+      } catch (err) {
+        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function runFiscalArchiveNow() {
+      const fy = parseInt(document.getElementById('archiveFySelect').value, 10);
+      const confirmRes = await Swal.fire({
+        icon: 'warning',
+        title: `ยืนยันแยกเก็บข้อมูลปีงบประมาณ ${fy}?`,
+        html: `ระบบจะย้ายแถวข้อมูลช่วง <strong>1 ต.ค. ${fy - 1} – 30 ก.ย. ${fy}</strong> จาก <code>data_check</code> ไปเก็บในชีตสำรอง <code>archive_FY${fy}</code> อย่างปลอดภัย`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยันแยกเก็บข้อมูล',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!confirmRes.isConfirmed) return;
+
+      const adminName = sessionStorage.getItem(ADMIN_NAME_KEY) || 'ผู้บริหาร';
+      showLoading(`กำลังแยกเก็บข้อมูลปีงบประมาณ ${fy}...`);
+      try {
+        const res = await runServer('adminRunFiscalArchive', currentPin, adminName, fy);
+        Swal.fire('ดำเนินการเรียบร้อย', res.message, 'success');
+      } catch (err) {
+        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function esc(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function escAttr(text) {
+      return esc(text).replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>แผงจัดการระบบ (Admin Panel) | หน่วยกู้ชีพ อบต.พลับพลาไชย</title>
+
+  <!-- Bootstrap 5.3, Icons, Prompt Font, SweetAlert2, Leaflet.js -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <style>
+    :root {
+      --ems-primary: #0d47a1;
+      --ems-bg: #f1f5f9;
+    }
+    * { font-family: 'Prompt', sans-serif !important; }
+    body {
+      background: var(--ems-bg);
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .navbar-ems {
+      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
+    }
+    .nav-pill-link {
+      color: rgba(255, 255, 255, 0.88);
+      text-decoration: none;
+      font-size: 0.84rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transition: all 0.2s;
+    }
+    .nav-pill-link:hover, .nav-pill-link.active {
+      background: #fff;
+      color: var(--ems-primary);
+      font-weight: 600;
+    }
+
+    .panel-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+    }
+
+    .admin-tabs .nav-link {
+      color: #475569;
+      font-weight: 500;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .admin-tabs .nav-link.active {
+      background: var(--ems-primary);
+      color: #fff;
+    }
+
+    #configMap {
+      width: 100%;
+      height: 300px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      z-index: 1;
+    }
+
+    .table th {
+      font-size: 0.8rem;
+      background: #f8fafc;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .table td {
+      font-size: 0.84rem;
+      vertical-align: middle;
+    }
+
+    .loading-bar {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div class="loading-bar" id="loadingOverlay">
+    <div class="spinner-border text-light mb-2" style="width:3rem;height:3rem;"></div>
+    <div id="loadingMessage">กำลังประมวลผล...</div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 1. หน้ายืนยันตัวตนผู้ดูแลระบบ (PIN + ชื่อผู้ดำเนินการสำหรับ Audit Log)   -->
+  <!-- ====================================================================== -->
+  <div id="loginScreen" class="login-wrapper">
+    <div class="login-card text-center">
+      <div class="mb-3">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary" style="width:68px;height:68px;font-size:2rem;">
+          <i class="bi bi-gear-wide-connected"></i>
+        </div>
+      </div>
+      <h4 class="fw-bold text-primary mb-1">แผงจัดการระบบหลังบ้าน</h4>
+      <p class="text-muted small mb-4">หน่วยกู้ชีพ อบต.พลับพลาไชย<br>ยืนยันตัวตนผู้บริหารและระบุชื่อเพื่อบันทึก Audit Log</p>
+
+      <form id="adminLoginForm">
+        <div class="mb-3 text-start">
+          <label for="adminNameInput" class="form-label small fw-medium">ชื่อผู้บริหาร / หัวหน้าเวรผู้ดำเนินการ</label>
+          <input type="text" class="form-control" id="adminNameInput" placeholder="เช่น หน.สมศักดิ์ ใจดี" required>
+        </div>
+        <div class="mb-3 text-start">
+          <label for="pinInput" class="form-label small fw-medium">รหัส PIN ผู้บริหาร</label>
+          <input type="password" inputmode="numeric" class="form-control form-control-lg text-center fw-bold" id="pinInput" placeholder="กรอกรหัส PIN" autocomplete="off" required style="letter-spacing:4px;">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold mb-3">
+          <i class="bi bi-unlock-fill me-1"></i>เข้าสู่แผงจัดการระบบ
+        </button>
+      </form>
+
+      <a href="<?= scriptUrl ?>?page=form" target="_top" class="btn btn-link btn-sm text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i>กลับหน้าลงเวลาปฏิบัติงาน
+      </a>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 2. แผงจัดการระบบหลังบ้าน (Web Admin Panel)                              -->
+  <!-- ====================================================================== -->
+  <div id="adminApp" style="display:none;">
+    <header class="navbar-ems mb-3">
+      <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <div class="fw-bold fs-5"><i class="bi bi-gear-fill me-2"></i>Web Admin Panel</div>
+          <div class="small opacity-75">ผู้ดำเนินการ: <strong id="activeAdminName">-</strong></div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a href="<?= scriptUrl ?>?page=form" target="_top" class="nav-pill-link"><i class="bi bi-clock me-1"></i>ลงเวลา</a>
+          <a href="<?= scriptUrl ?>?page=dashboard" target="_top" class="nav-pill-link"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+          <a href="<?= scriptUrl ?>?page=admin" target="_top" class="nav-pill-link active"><i class="bi bi-gear me-1"></i>ผู้ดูแลระบบ</a>
+          <a href="<?= scriptUrl ?>?page=report" target="_top" class="nav-pill-link"><i class="bi bi-file-earmark-bar-graph me-1"></i>รายงาน</a>
+          <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="logoutAdmin()">
+            <i class="bi bi-box-arrow-right me-1"></i>ออก
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container-fluid px-3 px-md-4 pb-5">
+      <!-- แท็บเมนูจัดการ 4 ส่วน -->
+      <div class="panel-card py-2 mb-3">
+        <ul class="nav nav-pills admin-tabs gap-2" role="tablist">
+          <li class="nav-item">
+            <button class="nav-link active" id="tabBtnStaff" onclick="switchAdminTab('staff')">
+              <i class="bi bi-people-fill me-1"></i>จัดการรายชื่อเจ้าหน้าที่
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" id="tabBtnConfig" onclick="switchAdminTab('config')">
+              <i class="bi bi-geo-alt-fill me-1"></i>พิกัด รัศมี และกะงาน
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" id="tabBtnOverride" onclick="switchAdminTab('override')">
+              <i class="bi bi-tools me-1"></i>แก้ไขเวลาย้อนหลัง & อนุมัติลา
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" id="tabBtnAudit" onclick="switchAdminTab('audit')">
+              <i class="bi bi-journal-check me-1"></i>ประวัติการแก้ไข (Audit Log)
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- แท็บ 1: จัดการรายชื่อเจ้าหน้าที่                                      -->
+      <!-- ================================================================== -->
+      <section id="sectionStaff">
+        <div class="panel-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>รายชื่อเจ้าหน้าที่ทั้งหมด</h5>
+            <div class="d-flex gap-2">
+              <input type="text" class="form-control form-control-sm" id="staffSearchInput" placeholder="ค้นหาชื่อ / ชุดปฏิบัติการ..." oninput="renderStaffTable()" style="width:200px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openStaffModal()">
+                <i class="bi bi-person-plus-fill me-1"></i>เพิ่มเจ้าหน้าที่
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ชื่อ-นามสกุล</th>
+                  <th>ตำแหน่ง</th>
+                  <th>ชุดปฏิบัติการ</th>
+                  <th>เบอร์โทร</th>
+                  <th>สถานะ</th>
+                  <th class="text-end">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="staffTableBody">
+                <tr><td colspan="7" class="text-center text-muted py-4">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- แท็บ 2: ตั้งค่าพิกัด รัศมี และกะการทำงาน (พร้อมแผนที่ตัวอย่าง)         -->
+      <!-- ================================================================== -->
+      <section id="sectionConfig" style="display:none;">
+        <form id="settingsForm">
+          <div class="row g-3">
+            <div class="col-12 col-lg-6">
+              <div class="panel-card h-100 mb-0">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-geo-alt-fill me-1"></i>ตั้งค่าพิกัดเป้าหมายและรัศมีพื้นที่</h6>
+                <div class="small text-muted mb-2">คลิกบนแผนที่เพื่อย้ายจุดศูนย์กลาง หรือกรอกพิกัด/รัศมีด้านล่างเพื่อดูวงกลมตัวอย่างทันที</div>
+                <div id="configMap" class="mb-3"></div>
+
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">ละติจูด (Latitude)</label>
+                    <input type="number" step="any" class="form-control form-control-sm" id="cfgLat" required oninput="updateConfigMapPreview()">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">ลองจิจูด (Longitude)</label>
+                    <input type="number" step="any" class="form-control form-control-sm" id="cfgLng" required oninput="updateConfigMapPreview()">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">รัศมีที่อนุญาต (เมตร)</label>
+                    <input type="number" min="10" class="form-control form-control-sm" id="cfgRadius" required oninput="updateConfigMapPreview()">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">GPS Accuracy สูงสุด (เมตร)</label>
+                    <input type="number" min="10" class="form-control form-control-sm" id="cfgAccuracy" required>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+              <div class="panel-card h-100 mb-0">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-sliders me-1"></i>ค่าตั้งค่าทั่วไปและกะการทำงาน</h6>
+                <div class="row g-2 mb-3">
+                  <div class="col-12">
+                    <label class="form-label small mb-1">ชื่อหน่วยงาน</label>
+                    <input type="text" class="form-control form-control-sm" id="cfgAgencyName" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">ผ่อนผันมาสาย (นาที)</label>
+                    <input type="number" min="0" class="form-control form-control-sm" id="cfgGrace" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">เตือนลืมลงเวลาออก (ชม.)</label>
+                    <input type="number" min="1" class="form-control form-control-sm" id="cfgForgot" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">กันกดซ้ำ Cooldown (นาที)</label>
+                    <input type="number" min="0" class="form-control form-control-sm" id="cfgCooldown" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">เก็บภาพถ่ายบน Drive (วัน)</label>
+                    <input type="number" min="7" class="form-control form-control-sm" id="cfgRetention" required>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small mb-1">เปลี่ยนรหัส PIN ผู้บริหารใหม่ (เว้นว่างหากไม่ต้องการเปลี่ยน)</label>
+                    <input type="password" class="form-control form-control-sm" id="cfgNewPin" placeholder="กรอกรหัส PIN ใหม่อย่างน้อย 4 ตัว">
+                  </div>
+                </div>
+
+                <!-- ตัวจัดการกะการทำงาน -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="fw-semibold small text-secondary">กำหนดกะ / เวรปฏิบัติงาน</span>
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="addShiftRow()">
+                    <i class="bi bi-plus-lg me-1"></i>เพิ่มกะ
+                  </button>
+                </div>
+                <div id="shiftsContainer" class="mb-3"></div>
+
+                <button type="submit" class="btn btn-success w-100 fw-semibold">
+                  <i class="bi bi-save-fill me-1"></i>บันทึกการตั้งค่าทั้งหมด
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- แท็บ 3: แก้ไขเวลาย้อนหลัง (Manual Override) + อนุมัติลา/แลกเวร        -->
+      <!-- ================================================================== -->
+      <section id="sectionOverride" style="display:none;">
+        <div class="row g-3">
+          <!-- ซ้าย: Manual Override -->
+          <div class="col-12 col-lg-5">
+            <div class="panel-card mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-danger mb-0"><i class="bi bi-exclamation-circle-fill me-1"></i>รายการเข้างานค้าง (รอลงเวลาออก)</h6>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadOpenCheckIns()"><i class="bi bi-arrow-clockwise"></i></button>
+              </div>
+              <div id="openCheckInsList" class="small text-muted">กำลังโหลด...</div>
+            </div>
+
+            <div class="panel-card">
+              <h6 class="fw-bold text-primary mb-3"><i class="bi bi-clock-history me-1"></i>บันทึกเวลาย้อนหลัง (Manual Override)</h6>
+              <form id="overrideForm">
+                <div class="mb-2">
+                  <label class="form-label small mb-1">เจ้าหน้าที่ *</label>
+                  <select class="form-select form-select-sm" id="ovStaffName" required></select>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">ประเภท *</label>
+                    <select class="form-select form-select-sm" id="ovCheckType" required>
+                      <option value="ออกงาน">🔴 ออกงาน</option>
+                      <option value="เข้างาน">🟢 เข้างาน</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">กะ / เวร</label>
+                    <select class="form-select form-select-sm" id="ovShift"></select>
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">วันที่ *</label>
+                    <input type="date" class="form-control form-control-sm" id="ovDate" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">เวลา (24 ชม.) *</label>
+                    <input type="time" class="form-control form-control-sm" id="ovTime" required>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small mb-1">เหตุผลการแก้ไขย้อนหลัง (บันทึก Audit Log) *</label>
+                  <input type="text" class="form-control form-control-sm" id="ovReason" required placeholder="เช่น แบตเตอรี่หมดขณะออกเหตุ / ลืมกดออกเวร">
+                </div>
+                <button type="submit" class="btn btn-danger w-100 fw-semibold">
+                  <i class="bi bi-check2-circle me-1"></i>ยืนยันลงเวลาย้อนหลัง
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ขวา: พิจารณาอนุมัติคำขอแจ้งลา / ขอแลกเวร -->
+          <div class="col-12 col-lg-7">
+            <div class="panel-card h-100 mb-0">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h6 class="fw-bold text-primary mb-0"><i class="bi bi-calendar2-check-fill me-1"></i>พิจารณาคำขอแจ้งลา / ขอแลกเวร</h6>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm" id="leaveFilterSelect" onchange="loadAdminLeaves()" style="width:140px;">
+                    <option value="รออนุมัติ">รออนุมัติ</option>
+                    <option value="ทั้งหมด">ทั้งหมด</option>
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadAdminLeaves()"><i class="bi bi-arrow-clockwise"></i></button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>วันที่</th>
+                      <th>ผู้แจ้ง / ประเภท</th>
+                      <th>เหตุผล / แทนเวร</th>
+                      <th>สถานะ</th>
+                      <th class="text-end">ดำเนินการ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminLeaveTableBody">
+                    <tr><td colspan="5" class="text-center text-muted py-4">กำลังโหลด...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- แท็บ 4: ประวัติการแก้ไขระบบ (Audit Log)                               -->
+      <!-- ================================================================== -->
+      <section id="sectionAudit" style="display:none;">
+        <div class="panel-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-journal-text text-primary me-2"></i>ประวัติการแก้ไขโดยผู้บริหาร (Audit Log)</h5>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadAuditLogs()">
+              <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>วัน-เวลา</th>
+                  <th>ผู้ดำเนินการ</th>
+                  <th>รายการ</th>
+                  <th>เป้าหมาย</th>
+                  <th>รายละเอียด</th>
+                  <th>เหตุผล</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogTableBody">
+                <tr><td colspan="6" class="text-center text-muted py-4">กำลังโหลด...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal เพิ่ม/แก้ไขข้อมูลเจ้าหน้าที่ -->
+  <div class="modal fade" id="staffModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="staffModalForm">
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold" id="staffModalTitle">เพิ่มเจ้าหน้าที่ใหม่</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editRowIndex">
+            <div class="mb-2">
+              <label class="form-label small mb-1">ชื่อ-นามสกุล *</label>
+              <input type="text" class="form-control" id="editStaffName" required placeholder="เช่น นายสมชาย ใจดี">
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small mb-1">ตำแหน่ง</label>
+                <input type="text" class="form-control" id="editStaffPosition" placeholder="เช่น พนักงานกู้ชีพ">
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1">ชุดปฏิบัติการ</label>
+                <input type="text" class="form-control" id="editStaffTeam" placeholder="เช่น ชุด A">
+              </div>
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small mb-1">เบอร์โทรศัพท์</label>
+                <input type="tel" class="form-control" id="editStaffPhone" placeholder="08x-xxx-xxxx">
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1">สถานะ</label>
+                <select class="form-select" id="editStaffStatus">
+                  <option value="Active">Active (ใช้งาน)</option>
+                  <option value="Inactive">Inactive (ปิดใช้งาน)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="btn btn-primary fw-semibold">บันทึกข้อมูล</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_STORAGE_KEY = 'ems_admin_pin_session';
+    const ADMIN_NAME_KEY = 'ems_admin_name_session';
+
+    let currentPin = '';
+    let currentAdminName = '';
+    let staffCache = [];
+    let configShifts = [];
+    let cfgMap = null;
+    let cfgMarker = null;
+    let cfgCircle = null;
+    let staffModalInst = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      staffModalInst = new bootstrap.Modal(document.getElementById('staffModal'));
+
+      // ตั้งค่าวันเวลาเริ่มต้นของฟอร์ม Manual Override
+      const now = new Date();
+      document.getElementById('ovDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      document.getElementById('ovTime').value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY);
+      const savedName = sessionStorage.getItem(ADMIN_NAME_KEY);
+      if (savedName) document.getElementById('adminNameInput').value = savedName;
+      if (savedPin && savedName) {
+        authenticateAdmin(savedPin, savedName, true);
+      }
+
+      document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const name = document.getElementById('adminNameInput').value.trim();
+        const pin = document.getElementById('pinInput').value.trim();
+        if (!name || !pin) return;
+        authenticateAdmin(pin, name, false);
+      });
+
+      document.getElementById('staffModalForm').addEventListener('submit', handleSaveStaffSubmit);
+      document.getElementById('settingsForm').addEventListener('submit', handleSaveSettingsSubmit);
+      document.getElementById('overrideForm').addEventListener('submit', handleManualOverrideSubmit);
+    });
+
+    function runServer(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(new Error(err && err.message ? err.message : String(err))))
+          [fnName](...args);
+      });
+    }
+
+    function showLoading(msg) {
+      document.getElementById('loadingMessage').textContent = msg || 'กำลังประมวลผล...';
+      document.getElementById('loadingOverlay').style.display = 'flex';
+    }
+    function hideLoading() {
+      document.getElementById('loadingOverlay').style.display = 'none';
+    }
+
+    async function authenticateAdmin(pin, adminName, silent) {
+      if (!silent) showLoading('กำลังตรวจสอบสิทธิ์ผู้ดูแลระบบ...');
+      try {
+        const res = await runServer('verifyAdminPin', pin);
+        if (res && res.valid) {
+          currentPin = pin;
+          currentAdminName = adminName;
+          sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+          sessionStorage.setItem(ADMIN_NAME_KEY, adminName);
+          document.getElementById('activeAdminName').textContent = adminName;
+          document.getElementById('loginScreen').style.display = 'none';
+          document.getElementById('adminApp').style.display = 'block';
+          await Promise.all([loadStaffList(), loadSettings()]);
+        } else {
+          sessionStorage.removeItem(PIN_STORAGE_KEY);
+          if (!silent) Swal.fire('รหัส PIN ไม่ถูกต้อง', 'กรุณาลองใหม่อีกครั้ง', 'error');
+        }
+      } catch (err) {
+        if (!silent) Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      currentPin = '';
+      document.getElementById('pinInput').value = '';
+      document.getElementById('adminApp').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    function switchAdminTab(tab) {
+      const map = {
+        staff: { sec: 'sectionStaff', btn: 'tabBtnStaff' },
+        config: { sec: 'sectionConfig', btn: 'tabBtnConfig' },
+        override: { sec: 'sectionOverride', btn: 'tabBtnOverride' },
+        audit: { sec: 'sectionAudit', btn: 'tabBtnAudit' }
+      };
+      Object.keys(map).forEach((k) => {
+        document.getElementById(map[k].sec).style.display = (k === tab) ? 'block' : 'none';
+        document.getElementById(map[k].btn).classList.toggle('active', k === tab);
+      });
+
+      if (tab === 'config') {
+        setTimeout(() => {
+          initConfigMap();
+          updateConfigMapPreview();
+        }, 120);
+      } else if (tab === 'override') {
+        loadOpenCheckIns();
+        loadAdminLeaves();
+      } else if (tab === 'audit') {
+        loadAuditLogs();
+      }
+    }
+
+    // ========================================================================
+    // แท็บ 1: จัดการรายชื่อเจ้าหน้าที่
+    // ========================================================================
+    async function loadStaffList() {
+      try {
+        staffCache = await runServer('adminGetAllStaff', currentPin);
+        renderStaffTable();
+        populateOverrideStaffDropdown();
+      } catch (err) {
+        Swal.fire('โหลดรายชื่อไม่สำเร็จ', err.message, 'error');
+      }
+    }
+
+    function renderStaffTable() {
+      const tbody = document.getElementById('staffTableBody');
+      const kw = document.getElementById('staffSearchInput').value.trim().toLowerCase();
+      const filtered = staffCache.filter((s) =>
+        !kw || [s.name, s.position, s.team, s.phone, s.status].join(' ').toLowerCase().includes(kw)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">ไม่พบรายชื่อเจ้าหน้าที่</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s, idx) => {
+        const isActive = s.status.toLowerCase() !== 'inactive';
+        const statusBadge = isActive
+          ? '<span class="badge bg-success">Active</span>'
+          : '<span class="badge bg-secondary">Inactive</span>';
+        const toggleLabel = isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน';
+        const toggleNext = isActive ? 'Inactive' : 'Active';
+        const toggleBtnCls = isActive ? 'btn-outline-danger' : 'btn-outline-success';
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="fw-semibold">${esc(s.name)}</td>
+            <td>${esc(s.position || '-')}</td>
+            <td>${esc(s.team || '-')}</td>
+            <td>${esc(s.phone || '-')}</td>
+            <td>${statusBadge}</td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="openStaffModal(${s.rowIndex})">
+                <i class="bi bi-pencil-square"></i> แก้ไข
+              </button>
+              <button type="button" class="btn btn-sm ${toggleBtnCls}" onclick="toggleStaffStatus(${s.rowIndex}, '${toggleNext}', '${escAttr(s.name)}')">
+                ${toggleLabel}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function populateOverrideStaffDropdown() {
+      const sel = document.getElementById('ovStaffName');
+      sel.innerHTML = '<option value="">-- เลือกเจ้าหน้าที่ --</option>';
+      staffCache.filter((s) => s.status.toLowerCase() !== 'inactive').forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s.name;
+        opt.textContent = s.name + (s.team ? ` (${s.team})` : '');
+        sel.appendChild(opt);
+      });
+    }
+
+    function openStaffModal(rowIndex) {
+      if (rowIndex) {
+        const s = staffCache.find((item) => item.rowIndex === rowIndex);
+        if (!s) return;
+        document.getElementById('staffModalTitle').textContent = 'แก้ไขข้อมูลเจ้าหน้าที่';
+        document.getElementById('editRowIndex').value = s.rowIndex;
+        document.getElementById('editStaffName').value = s.name;
+        document.getElementById('editStaffPosition').value = s.position || '';
+        document.getElementById('editStaffTeam').value = s.team || '';
+        document.getElementById('editStaffPhone').value = s.phone || '';
+        document.getElementById('editStaffStatus').value = s.status === 'Inactive' ? 'Inactive' : 'Active';
+      } else {
+        document.getElementById('staffModalTitle').textContent = 'เพิ่มเจ้าหน้าที่ใหม่';
+        document.getElementById('staffModalForm').reset();
+        document.getElementById('editRowIndex').value = '';
+        document.getElementById('editStaffStatus').value = 'Active';
+      }
+      staffModalInst.show();
+    }
+
+    async function handleSaveStaffSubmit(e) {
+      e.preventDefault();
+      showLoading('กำลังบันทึกข้อมูลเจ้าหน้าที่...');
+      try {
+        const res = await runServer('adminSaveStaff', currentPin, currentAdminName, {
+          rowIndex: document.getElementById('editRowIndex').value,
+          name: document.getElementById('editStaffName').value.trim(),
+          position: document.getElementById('editStaffPosition').value.trim(),
+          team: document.getElementById('editStaffTeam').value.trim(),
+          phone: document.getElementById('editStaffPhone').value.trim(),
+          status: document.getElementById('editStaffStatus').value
+        });
+        staffModalInst.hide();
+        Swal.fire('สำเร็จ', res.message, 'success');
+        await loadStaffList();
+      } catch (err) {
+        Swal.fire('บันทึกไม่สำเร็จ', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function toggleStaffStatus(rowIndex, nextStatus, name) {
+      const confirmRes = await Swal.fire({
+        icon: 'question',
+        title: `ยืนยันเปลี่ยนสถานะ "${name}"?`,
+        text: `เปลี่ยนสถานะเป็น ${nextStatus}`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!confirmRes.isConfirmed) return;
+
+      showLoading('กำลังอัปเดตสถานะ...');
+      try {
+        const res = await runServer('adminToggleStaffStatus', currentPin, currentAdminName, rowIndex, nextStatus);
+        Swal.fire('สำเร็จ', res.message, 'success');
+        await loadStaffList();
+      } catch (err) {
+        Swal.fire('ผิดพลาด', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // ========================================================================
+    // แท็บ 2: ตั้งค่าพิกัด รัศมี และกะการทำงาน
+    // ========================================================================
+    async function loadSettings() {
+      try {
+        const cfg = await runServer('adminGetSettings', currentPin);
+        document.getElementById('cfgLat').value = cfg.targetLatitude;
+        document.getElementById('cfgLng').value = cfg.targetLongitude;
+        document.getElementById('cfgRadius').value = cfg.maxDistance;
+        document.getElementById('cfgAccuracy').value = cfg.maxGpsAccuracy;
+        document.getElementById('cfgAgencyName').value = cfg.agencyName || '';
+        document.getElementById('cfgGrace').value = cfg.lateGraceMinutes;
+        document.getElementById('cfgForgot').value = cfg.forgotCheckoutHours;
+        document.getElementById('cfgCooldown').value = cfg.cooldownMinutes;
+        document.getElementById('cfgRetention').value = cfg.imageRetentionDays;
+        document.getElementById('cfgNewPin').value = '';
+
+        configShifts = Array.isArray(cfg.shifts) ? cfg.shifts : [];
+        renderShiftsEditor();
+        populateOverrideShiftDropdown();
+      } catch (err) {
+        Swal.fire('โหลดค่าตั้งค่าไม่สำเร็จ', err.message, 'error');
+      }
+    }
+
+    function populateOverrideShiftDropdown() {
+      const sel = document.getElementById('ovShift');
+      sel.innerHTML = '<option value="ปกติ">ปกติ</option>';
+      configShifts.forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s.name;
+        opt.textContent = `${s.name} (${s.start}-${s.end})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderShiftsEditor() {
+      const box = document.getElementById('shiftsContainer');
+      if (configShifts.length === 0) {
+        box.innerHTML = '<div class="small text-muted">ยังไม่มีกะการทำงาน กด "+ เพิ่มกะ"</div>';
+        return;
+      }
+      box.innerHTML = configShifts.map((s, idx) => `
+        <div class="row g-1 align-items-center mb-2 p-2 bg-light rounded border">
+          <div class="col-4">
+            <input type="text" class="form-control form-control-sm" value="${escAttr(s.name)}" placeholder="ชื่อกะ" onchange="configShifts[${idx}].name=this.value">
+          </div>
+          <div class="col-3">
+            <input type="time" class="form-control form-control-sm" value="${escAttr(s.start)}" onchange="configShifts[${idx}].start=this.value">
+          </div>
+          <div class="col-3">
+            <input type="time" class="form-control form-control-sm" value="${escAttr(s.end)}" onchange="configShifts[${idx}].end=this.value">
+          </div>
+          <div class="col-2 d-flex align-items-center justify-content-between gap-1">
+            <div class="form-check m-0" title="เวรข้ามคืน">
+              <input class="form-check-input" type="checkbox" ${s.overnight ? 'checked' : ''} onchange="configShifts[${idx}].overnight=this.checked">
+              <label class="form-check-label" style="font-size:0.7rem;">ข้ามคืน</label>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeShiftRow(${idx})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addShiftRow() {
+      configShifts.push({ name: 'กะใหม่', start: '08:30', end: '16:30', overnight: false });
+      renderShiftsEditor();
+    }
+
+    function removeShiftRow(idx) {
+      if (configShifts.length <= 1) {
+        Swal.fire('ไม่สามารถลบได้', 'ต้องมีกะการทำงานอย่างน้อย 1 กะ', 'warning');
+        return;
+      }
+      configShifts.splice(idx, 1);
+      renderShiftsEditor();
+    }
+
+    function initConfigMap() {
+      if (cfgMap) {
+        cfgMap.invalidateSize();
+        return;
+      }
+      const lat = parseFloat(document.getElementById('cfgLat').value) || 14.510033;
+      const lng = parseFloat(document.getElementById('cfgLng').value) || 99.915932;
+      const radius = parseFloat(document.getElementById('cfgRadius').value) || 100;
+
+      cfgMap = L.map('configMap').setView([lat, lng], 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(cfgMap);
+
+      cfgMarker = L.marker([lat, lng], { draggable: true }).addTo(cfgMap);
+      cfgCircle = L.circle([lat, lng], {
+        color: '#0d6efd',
+        fillColor: '#3b82f6',
+        fillOpacity: 0.18,
+        radius: radius
+      }).addTo(cfgMap);
+
+      // คลิกแผนที่หรือลากหมุดเพื่อกำหนดพิกัดเป้าหมาย
+      cfgMap.on('click', (e) => {
+        document.getElementById('cfgLat').value = e.latlng.lat.toFixed(6);
+        document.getElementById('cfgLng').value = e.latlng.lng.toFixed(6);
+        updateConfigMapPreview();
+      });
+      cfgMarker.on('dragend', () => {
+        const pos = cfgMarker.getLatLng();
+        document.getElementById('cfgLat').value = pos.lat.toFixed(6);
+        document.getElementById('cfgLng').value = pos.lng.toFixed(6);
+        updateConfigMapPreview();
+      });
+    }
+
+    function updateConfigMapPreview() {
+      if (!cfgMap || !cfgMarker || !cfgCircle) return;
+      const lat = parseFloat(document.getElementById('cfgLat').value);
+      const lng = parseFloat(document.getElementById('cfgLng').value);
+      const radius = parseFloat(document.getElementById('cfgRadius').value) || 100;
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      cfgMarker.setLatLng([lat, lng]);
+      cfgCircle.setLatLng([lat, lng]);
+      cfgCircle.setRadius(radius);
+      cfgMap.panTo([lat, lng]);
+    }
+
+    async function handleSaveSettingsSubmit(e) {
+      e.preventDefault();
+      showLoading('กำลังบันทึกการตั้งค่าระบบ...');
+      try {
+        const newPin = document.getElementById('cfgNewPin').value.trim();
+        const res = await runServer('adminUpdateSettings', currentPin, currentAdminName, {
+          targetLatitude: document.getElementById('cfgLat').value,
+          targetLongitude: document.getElementById('cfgLng').value,
+          maxDistance: document.getElementById('cfgRadius').value,
+          maxGpsAccuracy: document.getElementById('cfgAccuracy').value,
+          agencyName: document.getElementById('cfgAgencyName').value.trim(),
+          lateGraceMinutes: document.getElementById('cfgGrace').value,
+          forgotCheckoutHours: document.getElementById('cfgForgot').value,
+          cooldownMinutes: document.getElementById('cfgCooldown').value,
+          imageRetentionDays: document.getElementById('cfgRetention').value,
+          newPin: newPin,
+          shifts: configShifts
+        });
+
+        if (res.pinChanged && newPin) {
+          currentPin = newPin;
+          sessionStorage.setItem(PIN_STORAGE_KEY, newPin);
+          document.getElementById('cfgNewPin').value = '';
+        }
+        populateOverrideShiftDropdown();
+        Swal.fire('บันทึกสำเร็จ', res.message, 'success');
+      } catch (err) {
+        Swal.fire('บันทึกไม่สำเร็จ', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // ========================================================================
+    // แท็บ 3: Manual Override + อนุมัติคำขอลา/แลกเวร
+    // ========================================================================
+    async function loadOpenCheckIns() {
+      const box = document.getElementById('openCheckInsList');
+      box.innerHTML = '<div class="text-muted">กำลังตรวจสอบรายการค้างออก...</div>';
+      try {
+        const list = await runServer('adminGetOpenCheckIns', currentPin);
+        if (!list || list.length === 0) {
+          box.innerHTML = '<div class="text-success"><i class="bi bi-check-circle me-1"></i>ไม่มีรายการเข้างานค้าง</div>';
+          return;
+        }
+        box.innerHTML = list.map((item) => `
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div>
+              <div class="fw-semibold">${esc(item.name)}</div>
+              <div class="text-muted" style="font-size:0.76rem;">เข้าเมื่อ ${esc(item.checkInDisplay)} (${esc(item.shift)}) • ค้าง ${item.hoursElapsed} ชม.</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="prefillOverride('${escAttr(item.name)}','${escAttr(item.shift)}')">
+              ลงเวลาออก
+            </button>
+          </div>
+        `).join('');
+      } catch (err) {
+        box.innerHTML = `<div class="text-danger">${esc(err.message)}</div>`;
+      }
+    }
+
+    function prefillOverride(name, shift) {
+      document.getElementById('ovStaffName').value = name;
+      document.getElementById('ovCheckType').value = 'ออกงาน';
+      const shiftSel = document.getElementById('ovShift');
+      if (Array.from(shiftSel.options).some((o) => o.value === shift)) {
+        shiftSel.value = shift;
+      }
+      document.getElementById('ovReason').focus();
+    }
+
+    async function handleManualOverrideSubmit(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('ovStaffName').value,
+        checkType: document.getElementById('ovCheckType').value,
+        shift: document.getElementById('ovShift').value,
+        dateStr: document.getElementById('ovDate').value,
+        timeStr: document.getElementById('ovTime').value,
+        reason: document.getElementById('ovReason').value.trim()
+      };
+
+      const confirmRes = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการบันทึกเวลาย้อนหลัง?',
+        html: `ลงเวลา <strong>${esc(payload.checkType)}</strong> ให้ <strong>${esc(payload.name)}</strong><br>วันที่ ${esc(payload.dateStr)} เวลา ${esc(payload.timeStr)} น.<br><small class="text-muted">ระบบจะบันทึกประวัติลง Audit Log และแจ้งเตือน Telegram</small>`,
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยันบันทึก',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!confirmRes.isConfirmed) return;
+
+      showLoading('กำลังบันทึกเวลาย้อนหลัง...');
+      try {
+        const res = await runServer('adminManualOverride', currentPin, currentAdminName, payload);
+        Swal.fire('บันทึกสำเร็จ', res.message + (res.workTime ? `<br>ระยะเวลาทำงาน: <strong>${esc(res.workTime)}</strong>` : ''), 'success');
+        document.getElementById('ovReason').value = '';
+        loadOpenCheckIns();
+      } catch (err) {
+        Swal.fire('ไม่สามารถบันทึกได้', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function loadAdminLeaves() {
+      const tbody = document.getElementById('adminLeaveTableBody');
+      const filter = document.getElementById('leaveFilterSelect').value;
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">กำลังโหลด...</td></tr>';
+      try {
+        const list = await runServer('adminGetLeaveRequests', currentPin, filter);
+        if (!list || list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">ไม่พบคำขอแจ้งลา / ขอแลกเวร</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((lv) => {
+          let badge = '<span class="badge bg-warning text-dark">รออนุมัติ</span>';
+          if (lv.status === 'อนุมัติ') badge = '<span class="badge bg-success">อนุมัติ</span>';
+          else if (lv.status === 'ไม่อนุมัติ') badge = '<span class="badge bg-danger">ไม่อนุมัติ</span>';
+
+          return `
+            <tr>
+              <td class="text-nowrap">${esc(lv.thaiDate)}<div class="text-muted" style="font-size:0.7rem;">${esc(lv.requestId)}</div></td>
+              <td>
+                <div class="fw-semibold">${esc(lv.name)}</div>
+                <span class="badge bg-info text-dark">${esc(lv.leaveType)}</span>
+              </td>
+              <td style="max-width:200px;font-size:0.8rem;">
+                ${lv.substituteName ? `<div class="text-success fw-medium">แทนเวร: ${esc(lv.substituteName)}</div>` : ''}
+                <div>${esc(lv.reason)}</div>
+              </td>
+              <td>${badge}</td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-success me-1" onclick="updateLeave('${escAttr(lv.requestId)}','อนุมัติ')" ${lv.status === 'อนุมัติ' ? 'disabled' : ''}>อนุมัติ</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="updateLeave('${escAttr(lv.requestId)}','ไม่อนุมัติ')" ${lv.status === 'ไม่อนุมัติ' ? 'disabled' : ''}>ไม่อนุมัติ</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">${esc(err.message)}</td></tr>`;
+      }
+    }
+
+    async function updateLeave(requestId, newStatus) {
+      showLoading('กำลังอัปเดตสถานะคำขอ...');
+      try {
+        const res = await runServer('adminUpdateLeaveStatus', currentPin, currentAdminName, requestId, newStatus, '');
+        Swal.fire('สำเร็จ', res.message, 'success');
+        loadAdminLeaves();
+      } catch (err) {
+        Swal.fire('ผิดพลาด', err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // ========================================================================
+    // แท็บ 4: Audit Log
+    // ========================================================================
+    async function loadAuditLogs() {
+      const tbody = document.getElementById('auditLogTableBody');
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">กำลังโหลด...</td></tr>';
+      try {
+        const logs = await runServer('adminGetAuditLogs', currentPin, 60);
+        if (!logs || logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">ยังไม่มีประวัติการแก้ไขระบบ</td></tr>';
+          return;
+        }
+        tbody.innerHTML = logs.map((l) => `
+          <tr>
+            <td class="text-nowrap">${esc(l.timestamp)}</td>
+            <td class="fw-medium text-nowrap">${esc(l.adminName)}</td>
+            <td><span class="badge bg-secondary">${esc(l.action)}</span></td>
+            <td class="text-nowrap">${esc(l.targetUser)}</td>
+            <td style="font-size:0.8rem;">${esc(l.details)}</td>
+            <td style="font-size:0.8rem;">${esc(l.reason)}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">${esc(err.message)}</td></tr>`;
+      }
+    }
+
+    function esc(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function escAttr(text) {
+      return esc(text).replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
